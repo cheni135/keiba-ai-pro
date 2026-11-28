@@ -422,9 +422,9 @@ else:
                         m_rows = pdf_now[(pdf_now["開催"].astype(str) == str(sk)) & (pdf_now["レース"].astype(str) == str(sr)) & (pdf_now["馬番"].astype(str).str.replace(".0","",regex=False) == str(u_no))]
                         if not m_rows.empty:
                             cur_v = str(m_rows.iloc[-1].get("印", "")).strip()
-                    disp_m = cur_v if cur_v in ("◎", "○", "▲", "△", "☆") else "－"
+                    disp_m = cur_v if cur_v in ("◎", "○", "▲", "△", "☆", "✓", "消") else "－"
                     if st.button(disp_m, key=f"btn_m_{sk}_{sr}_{u_no}", use_container_width=True):
-                        c_list = ("", "◎", "○", "▲", "△", "☆")
+                        c_list = ("", "◎", "○", "▲", "△", "☆", "✓", "消")
                         nxt_m = c_list.__getitem__((c_list.index(cur_v) + 1) % len(c_list)) if cur_v in c_list else "◎"
                         op = pdf_now[~((pdf_now["開催"].astype(str) == str(sk)) & (pdf_now["レース"].astype(str) == str(sr)) & (pdf_now["馬番"].astype(str).str.replace(".0","",regex=False) == str(u_no)))] if not pdf_now.empty else pd.DataFrame(columns=("開催","レース","馬番","印"))
                         nr = pd.DataFrame([{"開催": str(sk), "レース": str(sr), "馬番": int(u_no), "印": nxt_m}]) if nxt_m else pd.DataFrame()
