@@ -399,16 +399,19 @@ else:
         rdf = rdf.sort_values("馬番" if a_so=="馬番順" else ("能力スコア" if a_so=="能力順" else ("期待値スコア" if a_so=="期待値" else "単勝オッズ")), ascending=(a_so in ("馬番順", "人気順"))).copy()
         w_hex_a = {1:"#f8fafc", 2:"#0f172a", 3:"#ef4444", 4:"#3b82f6", 5:"#eab308", 6:"#22c55e", 7:"#f97316", 8:"#ec4899"}
         mk_cycle = ["", "◎", "○", "▲", "△", "☆", "✓"]
-        st.markdown("<style>div[class*='st-key-my_row_'] div[data-testid='stHorizontalBlock']{display:flex !important;flex-direction:row !important;flex-wrap:nowrap !important;gap:6px !important;align-items:stretch !important;}div[class*='st-key-my_row_'] div[data-testid='column']:first-child,div[class*='st-key-my_row_'] div[data-testid='stColumn']:first-child{flex:0 0 42px !important;width:42px !important;min-width:42px !important;}div[class*='st-key-my_row_'] div[data-testid='column']:last-child,div[class*='st-key-my_row_'] div[data-testid='stColumn']:last-child{flex:1 1 auto !important;min-width:0 !important;}div[class*='st-key-my_row_'] button{width:100% !important;min-width:0 !important;border-radius:7px !important;padding:4px 0 !important;font-size:15px !important;font-weight:bold !important;justify-content:center !important;margin-bottom:2px !important;}div[class*='st-key-my_row_'] div[class*='st-key-mb_on_'] button{background:#dc2626 !important;color:#ffffff !important;border:1px solid #f87171 !important;height:100% !important;min-height:52px !important;}div[class*='st-key-my_row_'] div[class*='st-key-mb_del_'] button{background:#334155 !important;color:#94a3b8 !important;border:1px solid #475569 !important;height:100% !important;min-height:52px !important;}div[class*='st-key-my_row_'] div[class*='st-key-mb_off_'] button{background:#1e293b !important;color:#cbd5e1 !important;border:1px solid #475569 !important;height:100% !important;min-height:52px !important;}div[class*='st-key-my_row_'] div[class*='st-key-mp_'] button{background:#0f172a !important;color:#f8fafc !important;border:1px solid #38bdf8 !important;min-height:24px !important;font-size:13px !important;padding:1px 0 !important;}</style>", unsafe_allow_html=True)
+        st.markdown("<style>div[class*='st-key-my_row_'] div[data-testid='stHorizontalBlock']{display:flex !important;flex-direction:row !important;flex-wrap:nowrap !important;gap:6px !important;align-items:stretch !important;}div[class*='st-key-my_row_'] div[data-testid='column']:first-child,div[class*='st-key-my_row_'] div[data-testid='stColumn']:first-child{flex:0 0 54px !important;width:54px !important;min-width:54px !important;}div[class*='st-key-my_row_'] div[data-testid='column']:last-child,div[class*='st-key-my_row_'] div[data-testid='stColumn']:last-child{flex:1 1 auto !important;min-width:0 !important;}div[class*='st-key-my_row_'] div[class*='st-key-mp_grid_'] div[data-testid='stVerticalBlock']{display:grid !important;grid-template-columns:1fr 1fr !important;gap:2px !important;}div[class*='st-key-my_row_'] button{width:100% !important;min-width:0 !important;border-radius:6px !important;padding:2px 0 !important;font-size:14px !important;font-weight:bold !important;justify-content:center !important;}div[class*='st-key-my_row_'] div[class*='st-key-mb_on_'] button{background:#dc2626 !important;color:#ffffff !important;border:1px solid #f87171 !important;height:100% !important;min-height:48px !important;}div[class*='st-key-my_row_'] div[class*='st-key-mb_del_'] button{background:#334155 !important;color:#94a3b8 !important;border:1px solid #475569 !important;height:100% !important;min-height:48px !important;}div[class*='st-key-my_row_'] div[class*='st-key-mb_off_'] button{background:#1e293b !important;color:#cbd5e1 !important;border:1px solid #475569 !important;height:100% !important;min-height:48px !important;}div[class*='st-key-my_row_'] div[class*='st-key-mp_'] button{background:#0f172a !important;color:#f8fafc !important;border:1px solid #38bdf8 !important;min-height:22px !important;height:22px !important;font-size:11px !important;padding:0 !important;line-height:1 !important;}</style>", unsafe_allow_html=True)
         open_m_key = st.session_state.get("open_m_picker", "")
+        pdf_now = st.session_state.get("my_preds_df", pd.DataFrame(columns=("開催","レース","馬番","印")))
+        cur_smk = {}
+        if not pdf_now.empty and "馬番" in pdf_now.columns:
+            r_marks = pdf_now[(pdf_now["開催"].astype(str) == str(sk)) & (pdf_now["レース"].astype(str) == str(sr))]
+            for _, mr_row in r_marks.iterrows():
+                u_k = int(float(mr_row.get("馬番", 0) or 0))
+                if u_k > 0:
+                    cur_smk[u_k] = str(mr_row.get("印", "")).strip()
         for r in rdf.to_dict("records"):
             u_no = int(r["馬番"])
-            pdf_now = st.session_state.get("my_preds_df", pd.DataFrame(columns=("開催","レース","馬番","印")))
-            cur_v = ""
-            if not pdf_now.empty and "馬番" in pdf_now.columns:
-                m_rows = pdf_now[(pdf_now["開催"].astype(str) == str(sk)) & (pdf_now["レース"].astype(str) == str(sr)) & (pdf_now["馬番"].astype(str).str.replace(".0","",regex=False) == str(u_no))]
-                if not m_rows.empty:
-                    cur_v = str(m_rows.iloc[-1].get("印", "")).strip()
+            cur_v = cur_smk.get(u_no, "")
             wc = w_hex_a.get(int(r.get("枠番", 1)), "#f8fafc")
             mk_t = str(r.get("AI印", r.get("印", "")))
             mk_b = f"<span style='background:#fbbf24;color:#0f172a;font-weight:bold;font-size:10px;padding:1px 5px;border-radius:4px;margin-left:5px;'>AI {mk_t}</span>" if mk_t in ("◎","○","▲","△","☆") else ""
@@ -428,20 +431,21 @@ else:
                 c_my, c_card = st.columns((1, 7))
                 with c_my:
                     if open_m_key == row_id:
-                        for opt_m in ("--", "◎", "○", "▲", "△", "☆", "✓", "消"):
-                            with st.container(key=f"mp_{row_id}_{opt_m}"):
-                                if st.button(opt_m, key=f"pick_{row_id}_{opt_m}", use_container_width=True):
-                                    new_v = "" if opt_m == "--" else opt_m
-                                    op = pdf_now[~((pdf_now["開催"].astype(str) == str(sk)) & (pdf_now["レース"].astype(str) == str(sr)) & (pdf_now["馬番"].astype(str).str.replace(".0","",regex=False) == str(u_no)))] if not pdf_now.empty else pd.DataFrame(columns=("開催","レース","馬番","印"))
-                                    nr = pd.DataFrame([{"開催": str(sk), "レース": str(sr), "馬番": int(u_no), "印": new_v}]) if new_v else pd.DataFrame()
-                                    upd = pd.concat([op, nr], ignore_index=True)
-                                    st.session_state["my_preds_df"] = upd
-                                    st.session_state["open_m_picker"] = ""
-                                    try:
-                                        save_csv("my_predictions.csv", upd, "update mark")
-                                    except Exception:
-                                        pass
-                                    st.rerun()
+                        with st.container(key=f"mp_grid_{row_id}"):
+                            for opt_m in ("--", "◎", "○", "▲", "△", "☆", "✓", "消"):
+                                with st.container(key=f"mp_{row_id}_{opt_m}"):
+                                    if st.button(opt_m, key=f"pick_{row_id}_{opt_m}", use_container_width=True):
+                                        new_v = "" if opt_m == "--" else opt_m
+                                        op = pdf_now[~((pdf_now["開催"].astype(str) == str(sk)) & (pdf_now["レース"].astype(str) == str(sr)) & (pdf_now["馬番"].astype(str).str.replace(".0","",regex=False) == str(u_no)))] if not pdf_now.empty else pd.DataFrame(columns=("開催","レース","馬番","印"))
+                                        nr = pd.DataFrame([{"開催": str(sk), "レース": str(sr), "馬番": int(u_no), "印": new_v}]) if new_v else pd.DataFrame()
+                                        upd = pd.concat([op, nr], ignore_index=True)
+                                        st.session_state["my_preds_df"] = upd
+                                        st.session_state["open_m_picker"] = ""
+                                        try:
+                                            save_csv("my_predictions.csv", upd, "update mark")
+                                        except Exception:
+                                            pass
+                                        st.rerun()
                     else:
                         disp_m = cur_v if cur_v in ("◎", "○", "▲", "△", "☆", "✓", "消") else "--"
                         with st.container(key=btn_cls):
@@ -459,16 +463,17 @@ else:
         sum_rows = ""
         for r in rdf.to_dict("records"):
             u_no = int(r["馬番"])
-            my_m = str(smk.get(u_no, "-")) or "-"
+            my_m = cur_smk.get(u_no, "-") or "-"
             ai_m = str(r.get("AI印", r.get("印", "-"))) or "-"
             wc = w_hex_a.get(int(r.get("枠番", 1)), "#f8fafc")
             pop_n, wr_rk, ev_rk = int(r["_pop"]), int(r["_wr_rk"]), int(r["_ev_rk"])
             od_v, wr_v, ev_v = float(r["単勝オッズ"]), float(r["AI予測勝率"]), float(r["期待値スコア"])
             od_st = "color:#f87171;font-weight:bold;" if od_v < 10.0 else "color:#e2e8f0;"
-            my_c = "#38bdf8" if my_m != "-" else "#64748b"
+            my_c = "#ffffff;background:#dc2626;border-radius:3px;" if my_m in ("◎","○","▲","△","☆","✓") else ("#94a3b8;background:#334155;border-radius:3px;" if my_m == "消" else "#64748b;")
             ai_c = "#fbbf24" if ai_m in ("◎","○","▲","△","☆") else "#64748b"
-            sum_rows += f"<tr style='border-bottom:1px solid #334155;white-space:nowrap;'><td style='text-align:center;color:{my_c};font-weight:bold;padding:5px 2px;'>{my_m}</td><td style='text-align:center;color:{ai_c};font-weight:bold;padding:5px 2px;'>{ai_m}</td><td style='border-left:4px solid {wc};padding:5px 2px 5px 5px;font-weight:bold;color:#f8fafc;'>{u_no} {r['馬名']}</td><td style='text-align:center;padding:5px 3px;{rk_bg(pop_n)}'>{pop_n}</td><td style='text-align:right;padding:5px 4px;{od_st}'>{od_v:.1f}</td><td style='text-align:right;padding:5px 3px;{rk_bg(wr_rk)}'>{wr_v:.1f}%</td><td style='text-align:right;padding:5px 4px 5px 2px;{rk_bg(ev_rk)}'>{ev_v:.0f}%</td></tr>"
-        st.markdown(f"<table style='width:100%;border-collapse:collapse;background:#1e293b;color:#f8fafc;font-size:10.5px;border-radius:8px;overflow:hidden;'><thead><tr style='background:#0f172a;color:#94a3b8;white-space:nowrap;'><th style='padding:6px 2px;text-align:center;'>自</th><th style='padding:6px 2px;text-align:center;'>AI</th><th style='text-align:left;padding:6px 2px 6px 5px;'>馬番・馬名</th><th style='text-align:center;padding:6px 3px;'>人気</th><th style='text-align:right;padding:6px 4px;'>オッズ</th><th style='text-align:right;padding:6px 3px;'>勝率</th><th style='text-align:right;padding:6px 4px 6px 2px;'>期待</th></tr></thead><tbody>{sum_rows}</tbody></table>", unsafe_allow_html=True)
+            tr_bg = "background:#2a1822;" if my_m in ("◎","○","▲","△","☆","✓") else ("background:#0b0f17;opacity:0.55;" if my_m == "消" else "background:#1e293b;")
+            sum_rows += f"<tr style='{tr_bg}border-bottom:1px solid #334155;font-size:11px;'><td style='padding:4px 2px;text-align:center;font-weight:bold;color:{my_c}'>{my_m}</td><td style='padding:4px 2px;text-align:center;font-weight:bold;color:{ai_c};'>{ai_m}</td><td style='padding:4px 5px;white-space:nowrap;'><span style='display:inline-block;width:16px;text-align:center;background:{wc};color:{'#0f172a' if int(r.get('枠番',1)) in (1,5) else '#ffffff'};font-weight:bold;border-radius:3px;margin-right:4px;font-size:10px;'>{u_no}</span><b style='color:#f8fafc;'>{r['馬名']}</b></td><td style='padding:4px 3px;text-align:center;{rk_bg(pop_n)}'>{pop_n}</td><td style='padding:4px 4px;text-align:right;{od_st}'>{od_v:.1f}</td><td style='padding:4px 4px;text-align:right;{rk_bg(wr_rk)}'>{wr_v:.1f}%</td><td style='padding:4px 4px;text-align:right;{rk_bg(ev_rk)}'>{ev_v:.0f}%</td></tr>"
+        st.markdown(f"<table style='width:100%;border-collapse:collapse;background:#0f172a;border:1px solid #334155;border-radius:6px;overflow:hidden;margin-bottom:12px;'><thead><tr style='background:#0f172a;color:#94a3b8;font-size:10px;border-bottom:1px solid #334155;'><th style='padding:5px 2px;'>自</th><th style='padding:5px 2px;'>AI</th><th style='padding:5px 5px;text-align:left;'>馬番・馬名</th><th style='padding:5px 3px;'>人気</th><th style='padding:5px 4px;text-align:right;'>オッズ</th><th style='padding:5px 4px;text-align:right;'>勝率</th><th style='padding:5px 4px;text-align:right;'>期待</th></tr></thead><tbody>{sum_rows}</tbody></table>", unsafe_allow_html=True)
 
     elif "買い目" in page_mode:
         c_bt, c_fm = st.columns([1.4, 1.6])
