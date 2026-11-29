@@ -618,7 +618,7 @@ else:
                             if t not in seen: seen.add(t); cbs.append(t)
         if cbs:
             if ai_t_pts > 0 and len(cbs) > ai_t_pts:
-            cbs = sorted(cbs, key=lambda x: sum(wp.get(u, 0) for u in x), reverse=True)[:ai_t_pts]
+                cbs = sorted(cbs, key=lambda x: sum(wp.get(u, 0) for u in x), reverse=True)[:ai_t_pts]
 
             st.markdown("---")
             ex_rows = []
