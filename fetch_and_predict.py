@@ -145,10 +145,17 @@ if os.path.exists("target_kaisai.txt"):
             next_pos = [after.find(onm) for onm in all_nms if onm != nm and onm in after]
             if next_pos:
                 after = after[:min(next_pos)]
-            kn_m = re.search(r'([▲△☆◇★]?[一-龠ァ-ヶーA-Za-z・]{1,6})\s*(4(?:\.5)?|5[0-9](?:\.5)?|6[0-2](?:\.5)?)', after)
-            jk = kn_m.group(1) if kn_m and kn_m.group(1) not in ng_words else "騎手未定"
-            kn = float(kn_m.group(2)) if kn_m else 56.0
-            race_horses.append((nm, sa, kn, jk))
+                kn_m = re.search(r'([▲△◇☆]?[一-龥ァ-ヶー]{2,6})\s*(\d{2}\.\d)', after[:80])
+                jk = kn_m.group(1) if kn_m else ""
+                kn = float(kn_m.group(2)) if kn_m else 55.0
+                p_runs = re.findall(r'(?<!\d)(\d{1,2})-(\d{1,2})(?:-(\d{1,2}))?(?:-(\d{1,2}))?(?!\d)', after[:450])
+                valid_pos = []
+                for pr in p_runs[:4]:
+                    nums = [int(x) for x in pr if x and 1 <= int(x) <= 18]
+                    if len(nums) >= 2:
+                        valid_pos.append(sum(nums) / len(nums))
+                avg_p = (sum(valid_pos) / len(valid_pos)) if valid_pos else 0.0
+                race_horses.append((nm, sa, kn, jk, avg_p))
 
         seen_nm = set()
         uniq_h = []
@@ -157,21 +164,29 @@ if os.path.exists("target_kaisai.txt"):
                 seen_nm.add(h)
                 uniq_h.append(h)
         tot = len(uniq_h)
-        for uma, (nm, sa, kn, jk) in enumerate(uniq_h, 1):
+        for uma, (nm, sa, kn, jk, avg_p) in enumerate(uniq_h, 1):
             od_val = real_odds_map.get(uma, 0.0)
-
             wk = jra_waku(tot, uma)
+            if avg_p > 0:
+                pos_ratio = (avg_p - 1.0) / max(1.0, float(tot - 1))
+                if avg_p <= 1.8 or pos_ratio <= 0.12:
+                    st_v = "逃げ"
+                elif pos_ratio <= 0.38:
+                    st_v = "先行"
+                elif pos_ratio <= 0.72:
+                    st_v = "差し"
+                else:
+                    st_v = "追込"
+            else:
+                st_v = "先行" if (od_val > 0 and od_val < 8.0) else ("差し" if uma % 2 == 1 else "追込")
+            nk = f"https://{s}{s}://netkeiba.com"
+            rows.append({"開催":k_label,"レース":f"{rnum}R {r_name} ({baba}{dist}m)","レース番号":rnum,"枠番":wk,"馬番":uma,"馬名":nm,"性齢":sa,"斤量":kn,"騎手":jk,"脚質":st_v,"馬場":baba,"距離":dist,"天候":wt_val,"馬場状態":st_val,"実オッズ":od_val,"単勝オッズ":od_val,"クラス":rcls,"クラス補正":cbon,"更新日時":now.strftime("%Y/%m/%d %H:%M")})
 
-            nk = f"https:{s}{s}://netkeiba.com{s}?pid=horse_list&word=" + urllib.parse.quote(nm, encoding="euc-jp", errors="ignore")
-            rows.append({"開催":k_label,"競馬場":place,"レース番号":rnum,"レースクラス":rcls,"クラス補正":cbon,"レース":f"{rnum}R {r_name} ({baba}{dist}m)","馬場":baba,"距離":dist,"天候":wt_val,"馬場状態":st_val,"枠番":wk,"馬番":uma,"馬名":nm,"性齢":sa,"netkeiba":nk,"騎手":jk,"父馬":"主要血統","斤量":kn,"実オッズ":od_val})
-
-print("Parsed horses from rich text:", len(rows))
-
-if rows:
-        df = pd.DataFrame(rows).drop_duplicates(subset=["開催","レース番号","馬番"]).sort_values(["開催","レース番号","馬番"]).reset_index(drop=True)
+    if rows:
+        df = pd.DataFrame(rows).drop_duplicates(subset=["開催","レース","馬番"]).reset_index(drop=True)
         np.random.seed(int(now.strftime("%Y%m%d")))
         n = len(df)
-        tjk = {"ルメ":12,"モレイラ":13,"川田":11,"レーン":12,"デムー":10,"戸崎":8,"坂井":9,"横山武":8,"武豊":7,"松山":8,"菅原":6,"岩田望":7,"三浦":5,"鮫島":5,"団野":5,"西村":6,"北村友":5,"マーカンド":10} 
+        tjk = {"ルメ":12,"モレイラ":13,"川田":11,"レーン":12,"デムーロ":10,"戸崎":8,"坂井":9,"横山武":8,"武豊":7,"松山":8,"菅原":6,"岩田望":7,"三浦":5,"鮫島":5,"団野":5,"西村":6,"北村友":5,"マーカンド":10}
         df["脚質"] = [("逃げ","先行","差し","追込")[i%4] for i in range(n)]
         df["当日馬場状態"] = "良"
         df["コース替わり"] = np.random.choice(["","初ダート","初芝"], n, p=[0.86,0.08,0.06])
