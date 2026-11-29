@@ -505,13 +505,13 @@ else:
         st.markdown(f"<table style='width:100%;border-collapse:collapse;background:#0f172a;border:1px solid #334155;border-radius:6px;overflow:hidden;margin-bottom:12px;'><thead><tr style='background:#0f172a;color:#94a3b8;font-size:10px;border-bottom:1px solid #334155;'><th style='padding:5px 2px;'>自</th><th style='padding:5px 2px;'>AI</th><th style='padding:5px 5px;text-align:left;'>馬番・馬名</th><th style='padding:5px 3px;'>人気</th><th style='padding:5px 4px;text-align:right;'>オッズ</th><th style='padding:5px 4px;text-align:right;'>勝率</th><th style='padding:5px 4px;text-align:right;'>期待</th></tr></thead><tbody>{sum_rows}</tbody></table>", unsafe_allow_html=True)
 
     elif "買い目" in page_mode:
-        st.markdown("<style>div[class*='st-key-buy_'] ,div[class*='st-key-buy_']>div,div[class*='st-key-buy_']>div>div,div[class*='st-key-buy_'] div[data-testid='stButtonGroup'],div[class*='st-key-buy_'] div[data-baseweb='button-group']{width:100% !important;max-width:100% !important;display:block !important;}div.st-key-buy_mode_sel div[role='radiogroup']{display:grid !important;grid-template-columns:1fr 1fr !important;width:100% !important;background:#0f172a !important;padding:4px !important;border-radius:8px !important;border:1px solid #334155 !important;gap:6px !important;margin-bottom:6px !important;}div.st-key-buy_mode_sel button{width:100% !important;background:transparent !important;color:#94a3b8 !important;border:1px solid transparent !important;border-radius:6px !important;padding:7px 0 !important;font-size:12.5px !important;font-weight:bold !important;justify-content:center !important;}div.st-key-buy_mode_sel button:is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive']){background:#0284c7 !important;border-color:#38bdf8 !important;color:#ffffff !important;}div.st-key-buy_fm_sel div[role='radiogroup'],div.st-key-buy_so_sel div[role='radiogroup']{display:grid !important;grid-template-columns:1fr 1fr !important;width:100% !important;background:#1e293b !important;padding:3px !important;border-radius:7px !important;border:1px solid #334155 !important;gap:3px !important;}div.st-key-buy_fm_sel button,div.st-key-buy_so_sel button{width:100% !important;min-width:0 !important;background:transparent !important;color:#94a3b8 !important;border:none !important;border-radius:5px !important;padding:5px 0 !important;font-size:11.5px !important;font-weight:bold !important;justify-content:center !important;}div.st-key-buy_fm_sel button:is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive']),div.st-key-buy_so_sel button:is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive']){background:#334155 !important;color:#f8fafc !important;}div.st-key-buy_pts_sel div[role='radiogroup']{display:grid !important;grid-template-columns:repeat(6,1fr) !important;width:100% !important;gap:5px !important;margin:6px 0 8px 0 !important;}div.st-key-buy_pts_sel button{width:100% !important;min-width:0 !important;background:#1e293b !important;color:#cbd5e1 !important;border:1px solid #334155 !important;border-radius:6px !important;padding:6px 0 !important;font-size:11.5px !important;font-weight:bold !important;justify-content:center !important;}div.st-key-buy_pts_sel button:is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive']){background:#dc2626 !important;border-color:#f87171 !important;color:#ffffff !important;}div[data-testid='stSelectbox'] div[data-baseweb='select']>div,div[data-testid='stNumberInput'] div[data-baseweb='input']{background:#1e293b !important;border-color:#334155 !important;color:#f8fafc !important;border-radius:7px !important;}</style>", unsafe_allow_html=True)
+        st.markdown("<style>div[data-testid='stHorizontalBlock']{display:flex !important;flex-direction:row !important;flex-wrap:nowrap !important;align-items:center !important;gap:5px !important;}div[data-testid='column'],div[data-testid='stColumn']{min-width:0 !important;}div.st-key-buy_mode_sel,div.st-key-buy_mode_sel>div,div.st-key-buy_mode_sel div[data-testid='stButtonGroup'],div.st-key-buy_fm_sel,div.st-key-buy_fm_sel>div,div.st-key-buy_fm_sel div[data-testid='stButtonGroup'],div.st-key-buy_so_sel,div.st-key-buy_so_sel>div,div.st-key-buy_so_sel div[data-testid='stButtonGroup'],div.st-key-buy_pts_sel,div.st-key-buy_pts_sel>div,div.st-key-buy_pts_sel div[data-testid='stButtonGroup']{width:100% !important;max-width:100% !important;display:block !important;}div.st-key-buy_mode_sel div[role='radiogroup']{display:grid !important;grid-template-columns:1fr 1fr !important;width:100% !important;background:#0f172a !important;padding:4px !important;border-radius:8px !important;border:1px solid #334155 !important;gap:6px !important;margin-bottom:6px !important;}div.st-key-buy_mode_sel button{width:100% !important;background:transparent !important;color:#94a3b8 !important;border:1px solid transparent !important;border-radius:6px !important;padding:7px 0 !important;font-size:12.5px !important;font-weight:bold !important;justify-content:center !important;}div.st-key-buy_mode_sel button:is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive']){background:#0284c7 !important;border-color:#38bdf8 !important;color:#ffffff !important;}div.st-key-buy_fm_sel div[role='radiogroup'],div.st-key-buy_so_sel div[role='radiogroup']{display:grid !important;grid-template-columns:1fr 1fr !important;width:100% !important;background:#1e293b !important;padding:3px !important;border-radius:7px !important;border:1px solid #334155 !important;gap:3px !important;}div.st-key-buy_fm_sel button,div.st-key-buy_so_sel button{width:100% !important;min-width:0 !important;background:transparent !important;color:#94a3b8 !important;border:none !important;border-radius:5px !important;padding:6px 0 !important;font-size:11.5px !important;font-weight:bold !important;justify-content:center !important;}div.st-key-buy_fm_sel button:is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive']),div.st-key-buy_so_sel button:is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive']){background:#334155 !important;color:#f8fafc !important;}div.st-key-buy_pts_sel div[role='radiogroup']{display:grid !important;grid-template-columns:repeat(6,1fr) !important;width:100% !important;gap:4px !important;margin:6px 0 8px 0 !important;}div.st-key-buy_pts_sel button{width:100% !important;min-width:0 !important;background:#1e293b !important;color:#cbd5e1 !important;border:1px solid #334155 !important;border-radius:6px !important;padding:6px 0 !important;font-size:11.5px !important;font-weight:bold !important;justify-content:center !important;}div.st-key-buy_pts_sel button:is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive']){background:#dc2626 !important;border-color:#f87171 !important;color:#ffffff !important;}div[data-testid='stNumberInput'] input{padding:4px 6px !important;font-size:13px !important;}div[data-testid='stButton'] button{padding:2px 0 !important;min-height:34px !important;font-size:13px !important;font-weight:bold !important;}</style>", unsafe_allow_html=True)
         b_mode = st.segmented_control("モード", ["🤖 AI買い目", "✍️ 自分買い目"], default="🤖 AI買い目", label_visibility="collapsed", key="buy_mode_sel") or "🤖 AI買い目"
         c_bt, c_fm = st.columns([1.2, 1.4])
         bt = c_bt.selectbox("券種", ("3連複", "3連単", "馬連", "ワイド", "馬単", "枠連", "単勝", "複勝"), label_visibility="collapsed", key=f"bt_{sk}_{sr}")
         with c_fm:
             fm = st.segmented_control("方式", ["フォーメ", "ボックス"], default="フォーメ", label_visibility="collapsed", key="buy_fm_sel") or "フォーメ"
-        c_so, c_bg, c_cl = st.columns([1.3, 1.1, 0.65])
+        c_so, c_bg, c_cl = st.columns([1.3, 1.1, 0.7])
         with c_so:
             so_m = st.segmented_control("並替", ["枠順番", "人気順"], default="枠順番", label_visibility="collapsed", key="buy_so_sel") or "枠順番"
         bg = c_bg.number_input("予算", 100, 100000, 1000, 100, label_visibility="collapsed", key=f"bg_{sk}_{sr}")
@@ -530,20 +530,32 @@ else:
             pt_lbl = st.segmented_control("目標点数", ["1点", "3点", "6点", "10点", "15点", "20点"], default="6点", label_visibility="collapsed", key="buy_pts_sel") or "6点"
             ai_t_pts = int(pt_lbl.replace("点", ""))
             rk_key = f"ai_mk_{sk}_{sr}_{bt}_{fm}_{ai_t_pts}"
-            ai_hon = set(rdf.loc[rdf["AI印"].isin(["◎"]), "馬番"].astype(int))
-            ai_top2 = list(rdf[rdf["AI印"].isin(["◎", "○", "▲"])].sort_values("能力スコア", ascending=False)["馬番"].astype(int))
-            ai_opp = list(rdf[rdf["AI印"].isin(["○", "▲", "△", "穴", "✓"])].sort_values("期待値スコア", ascending=False)["馬番"].astype(int))
+            ai_sc_rank = list(rdf[rdf["AI印"] != "消"].sort_values("能力スコア", ascending=False)["馬番"].astype(int))
+            if len(ai_sc_rank) < 6:
+                ai_sc_rank = list(rdf.sort_values("能力スコア", ascending=False)["馬番"].astype(int))
+            ai_hon = set(ai_sc_rank[:1])
+            ai_opp = ai_sc_rank[1:]
             if bt in ("単勝", "複勝"):
-                pu = set(list(rdf[rdf["AI印"].isin(["◎", "○", "▲", "穴"])].sort_values("期待値スコア", ascending=False)["馬番"].astype(int))[:ai_t_pts])
-                auto_d = {1: pu, 2: set(), 3: set()}
+                auto_d = {1: set(ai_sc_rank[:ai_t_pts]), 2: set(), 3: set()}
             elif fm == "ボックス":
                 bx_n = 3 if ai_t_pts <= 3 else (4 if ai_t_pts <= 6 else (5 if ai_t_pts <= 10 else 6))
-                bx = set((ai_top2[:2] + ai_opp)[:bx_n])
+                bx = set(ai_sc_rank[:bx_n])
                 auto_d = {1: bx, 2: bx, 3: bx}
             elif bt in ("枠連", "馬連", "ワイド", "馬単"):
-                auto_d = {1: ai_hon, 2: set(ai_opp[:max(ai_t_pts, 4)]), 3: set()}
+                auto_d = {1: ai_hon, 2: set(ai_opp[:ai_t_pts]), 3: set()}
             else:
-                auto_d = {1: set(ai_top2[:2]) if ai_t_pts >= 8 else ai_hon, 2: set(ai_opp[:max(3, min(6, ai_t_pts))]), 3: set(ai_opp[:max(4, min(8, ai_t_pts))])}
+                if ai_t_pts == 1:
+                    auto_d = {1: ai_hon, 2: set(ai_opp[:1]), 3: set(ai_opp[1:2])}
+                elif ai_t_pts <= 3:
+                    auto_d = {1: ai_hon, 2: set(ai_opp[:1]), 3: set(ai_opp[1:1+ai_t_pts])}
+                elif ai_t_pts <= 6:
+                    auto_d = {1: ai_hon, 2: set(ai_opp[:2]), 3: set(ai_opp[:4])}
+                elif ai_t_pts <= 10:
+                    auto_d = {1: ai_hon, 2: set(ai_opp[:5]), 3: set(ai_opp[:5])}
+                elif ai_t_pts <= 15:
+                    auto_d = {1: ai_hon, 2: set(ai_opp[:6]), 3: set(ai_opp[:6])}
+                else:
+                    auto_d = {1: set(ai_sc_rank[:2]), 2: set(ai_opp[:5]), 3: set(ai_opp[:6])}
             if rk_key not in st.session_state:
                 st.session_state[rk_key] = auto_d
             if c_cl.button("リセット", key=f"clr_{rk_key}", use_container_width=True):
