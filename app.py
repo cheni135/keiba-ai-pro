@@ -754,12 +754,26 @@ else:
             off_k = f"off_{rk_key}"
             if off_k not in st.session_state: st.session_state[off_k] = set()
             off_s = st.session_state[off_k]
-            act_r = [x for x in ex_rows if x["cb"] not in off_s]
-            if act_r:
-                isum = sum(1.0 / x["eo"] for x in act_r)
-                syn = round(1.0 / isum, 2)
-                for x in act_r:
-                    x["bet"] = max(100, int(round((bg / (x["eo"] * isum)) / 100.0)) * 100)
+        act_r = [x for x in ex_rows if x["cb"] not in off_s]
+        if act_r:
+            alloc_m = "バランス"
+            if bt in ("単複", "馬連ワイド"):
+                st.markdown("<style>div.st-key-alloc_sel,div.st-key-alloc_sel>div,div.st-key-alloc_sel div[data-testid='stButtonGroup']{width:100% !important;}div.st-key-alloc_sel div[role='radiogroup']{display:grid !important;grid-template-columns:1fr 1fr 1fr !important;width:100% !important;background:#0f172a !important;padding:3px !important;border-radius:7px !important;border:1px solid #334155 !important;gap:4px !important;margin:6px 0 !important;}div.st-key-alloc_sel button{width:100% !important;min-width:0 !important;background:transparent !important;color:#94a3b8 !important;border:none !important;border-radius:5px !important;padding:5px 2px !important;font-size:11px !important;font-weight:bold !important;justify-content:center !important;}div.st-key-alloc_sel button:is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive']){background:#0284c7 !important;color:#ffffff !important;}</style>", unsafe_allow_html=True)
+                alloc_m = st.segmented_control("配分", ["🛡️ 複勝/ワ厚め", "⚖️ バランス", "🔥 単勝/連厚め"], default="🛡️ 複勝/ワ厚め", label_visibility="collapsed", key="alloc_sel") or "🛡️ 複勝/ワ厚め"
+            wts = []
+            for x in act_r:
+                w_base = 1.0 / x["eo"]
+                is_sub = x["cb"].startswith("複") or x["cb"].startswith("ワ")
+                if "複勝/ワ厚め" in alloc_m:
+                    w_base *= 1.65 if is_sub else 0.65
+                elif "単勝/連厚め" in alloc_m:
+                    w_base *= 0.65 if is_sub else 1.75
+                wts.append(w_base)
+            w_tot = sum(wts)
+            isum = sum(1.0 / x["eo"] for x in act_r)
+            syn = round(1.0 / isum, 2)
+            for x, w_v in zip(act_r, wts):
+                x["bet"] = max(100, int(round((bg * w_v / w_tot) / 100.0)) * 100)
                 m1, m2, m3 = st.columns(3)
                 m1.metric("選択点数", f"{len(act_r)}点")
                 m2.metric("合成オッズ", f"{syn}倍")
