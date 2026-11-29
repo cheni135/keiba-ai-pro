@@ -314,7 +314,7 @@ elif "AI検証" in page_mode:
                 elif 10.0 <= od_v <= 60.0 and ev_v >= 120.0 and ac < 3:
                     vdf.loc[ix, "_ai"] = "穴"
                     ac += 1
-                elif sc_v >= avg_s and ev_v >= 90.0 and rc < 3:
+                elif (rc == 0 or (sc_v >= avg_s and ev_v >= 90.0)) and rc < 3:
                     vdf.loc[ix, "_ai"] = "△"
                     rc += 1
                 elif ev_v >= 105.0 and od_v < 45.0 and cc < 2:
@@ -479,7 +479,7 @@ else:
         elif 10.0 <= od_v <= 60.0 and ev_v >= 120.0 and ana_cnt < 3:
             amap[u_id] = "穴"
             ana_cnt += 1
-        elif sc_v >= avg_sc_r and ev_v >= 90.0 and ren_cnt < 3:
+        elif (ren_cnt == 0 or (sc_v >= avg_sc_r and ev_v >= 90.0)) and ren_cnt < 3:
             amap[u_id] = "△"
             ren_cnt += 1
         elif ev_v >= 105.0 and od_v < 45.0 and chk_cnt < 2:
