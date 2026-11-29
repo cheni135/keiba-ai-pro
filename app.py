@@ -426,36 +426,34 @@ else:
             is_buy = cur_v in ("◎", "○", "▲", "△", "☆", "✓")
             is_del = cur_v == "消"
             card_bg = "background:linear-gradient(90deg,#331822 0%,#231722 100%);border:1px solid #991b1b;border-left:4px solid #ef4444;" if is_buy else ("background:#0b0f17;border:1px solid #1e293b;opacity:0.62;" if is_del else "background:#1e293b;border:1px solid #334155;")
-            btn_cls = f"mb_on_{row_id}" if is_buy else (f"mb_del_{row_id}" if is_del else f"mb_off_{row_id}")
-            with st.container(key=f"my_row_{row_id}"):
-                c_my, c_card = st.columns((1, 7))
-                with c_my:
-                    if open_m_key == row_id:
-                        g_opts = (("--", "△"), ("◎", "☆"), ("○", "✓"), ("▲", "消"))
-                        for l_m, r_m in g_opts:
-                            gc1, gc2 = st.columns(2)
-                            for g_col, opt_m in ((gc1, l_m), (gc2, r_m)):
-                                with g_col:
-                                    with st.container(key=f"mp_{row_id}_{opt_m}"):
-                                        if st.button(opt_m, key=f"pick_{row_id}_{opt_m}", use_container_width=True):
-                                            new_v = "" if opt_m == "--" else opt_m
-                                            op = pdf_now[~((pdf_now["開催"].astype(str) == str(sk)) & (pdf_now["レース"].astype(str) == str(sr)) & (pdf_now["馬番"].astype(str).str.replace(".0","",regex=False) == str(u_no)))] if not pdf_now.empty else pd.DataFrame(columns=("開催","レース","馬番","印"))
-                                            nr = pd.DataFrame([{"開催": str(sk), "レース": str(sr), "馬番": int(u_no), "印": new_v}]) if new_v else pd.DataFrame()
-                                            upd = pd.concat([op, nr], ignore_index=True)
-                                            st.session_state["my_preds_df"] = upd
-                                            st.session_state["open_m_picker"] = ""
-                                            try:
-                                                save_csv("my_predictions.csv", upd, "update mark")
-                                            except Exception:
-                                                pass
-                                            st.rerun()
-
-                    else:
+            btn_cls = f"mb_on_{row_id}" if is_buy else (f"mb_del_{row_id}" if is_del else f"mb_off_{row_id}")            with st.container(key=f"my_row_{row_id}"):
+                if open_m_key == row_id:
+                    c_m1, c_m2, c_card = st.columns((1, 1, 6))
+                    for c_col, m_grp in ((c_m1, ("--", "◎", "○", "▲")), (c_m2, ("△", "☆", "✓", "消"))):
+                        with c_col:
+                            for opt_m in m_grp:
+                                with st.container(key=f"mp_{row_id}_{opt_m}"):
+                                    if st.button(opt_m, key=f"pick_{row_id}_{opt_m}", use_container_width=True):
+                                        new_v = "" if opt_m == "--" else opt_m
+                                        op = pdf_now[~((pdf_now["開催"].astype(str) == str(sk)) & (pdf_now["レース"].astype(str) == str(sr)) & (pdf_now["馬番"].astype(str).str.replace(".0","",regex=False) == str(u_no)))] if not pdf_now.empty else pd.DataFrame(columns=("開催","レース","馬番","印"))
+                                        nr = pd.DataFrame([{"開催": str(sk), "レース": str(sr), "馬番": int(u_no), "印": new_v}]) if new_v else pd.DataFrame()
+                                        upd = pd.concat([op, nr], ignore_index=True)
+                                        st.session_state["my_preds_df"] = upd
+                                        st.session_state["open_m_picker"] = ""
+                                        try:
+                                            save_csv("my_predictions.csv", upd, "update mark")
+                                        except Exception:
+                                            pass
+                                        st.rerun()
+                else:
+                    c_my, c_card = st.columns((1, 7))
+                    with c_my:
                         disp_m = cur_v if cur_v in ("◎", "○", "▲", "△", "☆", "✓", "消") else "--"
                         with st.container(key=btn_cls):
                             if st.button(disp_m, key=f"btn_m_{row_id}", use_container_width=True):
                                 st.session_state["open_m_picker"] = row_id
                                 st.rerun()
+            
                 with c_card:
                     st.markdown(f"<div style='{card_bg}border-radius:8px;padding:9px 10px;margin-bottom:6px;'><div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;'><div style='display:flex;align-items:center;gap:6px;'><span style='background:{wc};color:{'#0f172a' if int(r.get('枠番',1)) in (1,5) else '#ffffff'};font-weight:bold;padding:2px 7px;border-radius:4px;font-size:12px;'>{u_no}</span><b style='color:#f8fafc;font-size:14px;'>{r['馬名']}</b>{mk_b}</div>{top_r}</div><div style='font-size:11px;color:#94a3b8;margin-bottom:5px;'>{meta_s}</div><div style='background:#0f172a;padding:5px 7px;border-radius:5px;margin-bottom:5px;'>{sub_r}</div><div style='font-size:11px;color:#cbd5e1;line-height:1.45;margin-bottom:5px;'>{cmt}</div><details style='font-size:11px;color:#38bdf8;'><summary style='cursor:pointer;'>6項目スコア内訳を展開</summary><div style='margin-top:5px;'>{bars_h}</div></details></div>", unsafe_allow_html=True)
 
