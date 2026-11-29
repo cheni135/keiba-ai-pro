@@ -148,13 +148,12 @@ if os.path.exists("target_kaisai.txt"):
                 kn_m = re.search(r'([▲△◇☆]?[一-龥ァ-ヶー]{2,6})\s*(\d{2}\.\d)', after[:80])
                 jk = kn_m.group(1) if kn_m else ""
                 kn = float(kn_m.group(2)) if kn_m else 55.0
-                p_runs = re.findall(r'(?<!\d)(\d{1,2}-\d{1,2}(?:-\d{1,2}){0,2})(?!\d)\s*\(?\s*[34]\d\.\d', after[:600])
-                if not p_runs:
-                    p_runs = re.findall(r'(?<!\d)(\d{1,2}-\d{1,2}-\d{1,2}(?:-\d{1,2})?)(?!\d)', after[:600])
+                past_area = after.split("推奨馬の直近実績")[0][:450]
+                p_runs = re.findall(r'(?<!\d)(\d{1,2}-\d{1,2}-\d{1,2}(?:-\d{1,2})?)(?!\d)', past_area)
                 valid_pos = []
                 for pr in p_runs[:4]:
                     nums = [int(x) for x in pr.split("-") if x and 1 <= int(x) <= 18]
-                    if len(nums) >= 2:
+                    if len(nums) >= 3:
                         valid_pos.append(sum(nums) / len(nums))
                 avg_p = (sum(valid_pos) / len(valid_pos)) if valid_pos else 0.0
                 race_horses.append((nm, sa, kn, jk, avg_p))
