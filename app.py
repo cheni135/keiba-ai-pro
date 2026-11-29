@@ -423,9 +423,9 @@ elif "AI検証" in page_mode:
                         diag_rows += f"<tr style='border-bottom:1px solid #334155;'><td style='padding:5px;font-weight:bold;'>{k}</td><td style='padding:5px;text-align:right;color:#4ade80;'>{ok_m}点</td><td style='padding:5px;text-align:right;color:#fb7185;'>{ng_m}点</td><td style='padding:5px;text-align:right;color:{d_col};font-weight:bold;'>{diff_v:+.1f}</td></tr>"
                 st.markdown(f"<table style='width:100%;border-collapse:collapse;background:#1e293b;color:#f8fafc;font-size:12px;margin-bottom:8px;'><thead><tr style='background:#0f172a;color:#94a3b8;'><th style='padding:5px;text-align:left;'>評価項目</th><th style='padding:5px;text-align:right;'>◎好走時</th><th style='padding:5px;text-align:right;'>◎大敗時</th><th style='padding:5px;text-align:right;'>差</th></tr></thead><tbody>{diag_rows}</tbody></table>", unsafe_allow_html=True)
                 for _, fr in hon_ng.tail(5).iterrows():
-                    low_tags = [k for k, col_n in f_cols if col_n in fr and float(fr.get(col_n, 60)) < 55.0]
+                    low_tags = [k for k, col_n in f_cols if col_n in vdf.columns and not hon_ok.empty and float(fr.get(col_n, 0)) <= float(hon_ok[col_n].mean()) - 2.0]
                     tag_s = "・".join(low_tags) if low_tags else "展開・ペース不向き"
-                    st.markdown(f"<div style='background:#0f172a;border-left:3px solid #fb7185;padding:6px 8px;border-radius:5px;margin-bottom:4px;font-size:11.5px;'><div style='color:#94a3b8;font-size:10.5px;'>{fr['開催']} {fr['レース']} ｜ 結果 <b style='color:#fb7185;'>{int(fr['実着順'])}着</b></div><div>◎{int(fr['馬番'])}{fr['馬名']}（単勝{fr['単勝オッズ']}倍）→ 弱点要因：<b style='color:#fbbf24;'>{tag_s}</b></div></div>", unsafe_allow_html=True)
+                    st.markdown(f"<div style='background:#0f172a;border-left:3px solid #fb7185;padding:6px 8px;border-radius:5px;margin-bottom:4px;font-size:11.5px;color:#f8fafc;'><div style='color:#94a3b8;font-size:10.5px;'>{fr['開催']} {fr['レース']} ｜ 結果 <b style='color:#fb7185;'>{int(fr['実着順'])}着</b></div><div>◎{int(fr['馬番'])}{fr['馬名']}（単勝{fr['単勝オッズ']}倍）→ 弱点要因：<b style='color:#fbbf24;'>{tag_s}</b></div></div>", unsafe_allow_html=True)
 
 else:
     import re
