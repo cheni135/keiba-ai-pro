@@ -586,7 +586,7 @@ else:
         st.markdown("<style>div[data-testid='stHorizontalBlock']{display:flex !important;flex-direction:row !important;flex-wrap:nowrap !important;align-items:center !important;gap:5px !important;}div[data-testid='column'],div[data-testid='stColumn']{min-width:0 !important;}div.st-key-buy_mode_sel,div.st-key-buy_mode_sel>div,div.st-key-buy_mode_sel div[data-testid='stButtonGroup'],div.st-key-buy_fm_sel,div.st-key-buy_fm_sel>div,div.st-key-buy_fm_sel div[data-testid='stButtonGroup'],div.st-key-buy_so_sel,div.st-key-buy_so_sel>div,div.st-key-buy_so_sel div[data-testid='stButtonGroup'],div.st-key-buy_pts_sel,div.st-key-buy_pts_sel>div,div.st-key-buy_pts_sel div[data-testid='stButtonGroup']{width:100% !important;max-width:100% !important;display:block !important;}div.st-key-buy_mode_sel div[role='radiogroup']{display:grid !important;grid-template-columns:1fr 1fr !important;width:100% !important;background:#0f172a !important;padding:4px !important;border-radius:8px !important;border:1px solid #334155 !important;gap:6px !important;margin-bottom:6px !important;}div.st-key-buy_mode_sel button{width:100% !important;background:transparent !important;color:#94a3b8 !important;border:1px solid transparent !important;border-radius:6px !important;padding:7px 0 !important;font-size:12.5px !important;font-weight:bold !important;justify-content:center !important;}div.st-key-buy_mode_sel button:is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive']){background:#0284c7 !important;border-color:#38bdf8 !important;color:#ffffff !important;}div.st-key-buy_fm_sel div[role='radiogroup'],div.st-key-buy_so_sel div[role='radiogroup']{display:grid !important;grid-template-columns:1fr 1fr !important;width:100% !important;background:#1e293b !important;padding:3px !important;border-radius:7px !important;border:1px solid #334155 !important;gap:3px !important;}div.st-key-buy_fm_sel button,div.st-key-buy_so_sel button{width:100% !important;min-width:0 !important;background:transparent !important;color:#94a3b8 !important;border:none !important;border-radius:5px !important;padding:6px 0 !important;font-size:11.5px !important;font-weight:bold !important;justify-content:center !important;}div.st-key-buy_fm_sel button:is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive']),div.st-key-buy_so_sel button:is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive']){background:#334155 !important;color:#f8fafc !important;}div.st-key-buy_pts_sel div[role='radiogroup']{display:grid !important;grid-template-columns:repeat(6,1fr) !important;width:100% !important;gap:4px !important;margin:6px 0 8px 0 !important;}div.st-key-buy_pts_sel button{width:100% !important;min-width:0 !important;background:#1e293b !important;color:#cbd5e1 !important;border:1px solid #334155 !important;border-radius:6px !important;padding:6px 0 !important;font-size:11.5px !important;font-weight:bold !important;justify-content:center !important;}div.st-key-buy_pts_sel button:is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive']){background:#dc2626 !important;border-color:#f87171 !important;color:#ffffff !important;}div[data-testid='stNumberInput'] input{padding:4px 6px !important;font-size:13px !important;}div[data-testid='stButton'] button{padding:2px 0 !important;min-height:34px !important;font-size:13px !important;font-weight:bold !important;}</style>", unsafe_allow_html=True)
         b_mode = st.segmented_control("モード", ["🤖 AI買い目", "✍️ 自分買い目"], default="🤖 AI買い目", label_visibility="collapsed", key="buy_mode_sel") or "🤖 AI買い目"
         c_bt, c_fm = st.columns([1.2, 1.4])
-        bt = c_bt.selectbox("券種", ("単勝", "複勝", "枠連", "馬連", "ワイド", "馬単", "3連複", "3連単"), index=6, label_visibility="collapsed", key=f"bt_{sk}_{sr}")
+        bt = c_bt.selectbox("券種", ("単勝", "複勝", "単複", "枠連", "馬連", "ワイド", "馬連ワイド", "馬単", "3連複", "3連単"), index=8, label_visibility="collapsed", key=f"bt_{sk}_{sr}")
         with c_fm:
             fm = st.segmented_control("方式", ["フォーメ", "ボックス"], default="フォーメ", label_visibility="collapsed", key="buy_fm_sel") or "フォーメ"
         c_so, c_bg, c_cl = st.columns([1.3, 1.1, 0.7])
@@ -618,13 +618,13 @@ else:
                 ai_sc_rank = list(rdf.sort_values("能力スコア", ascending=False)["馬番"].astype(int))
             ai_hon = set(ai_sc_rank[:1])
             ai_opp = ai_sc_rank[1:]
-            if bt in ("単勝", "複勝"):
+            if bt in ("単勝", "複勝", "単複"):
                 auto_d = {1: set(ai_sc_rank[:ai_t_pts]), 2: set(), 3: set()}
             elif fm == "ボックス":
                 bx_n = 3 if ai_t_pts <= 3 else (4 if ai_t_pts <= 6 else (5 if ai_t_pts <= 15 else (6 if ai_t_pts <= 30 else 8)))
                 bx = set(ai_sc_rank[:bx_n])
                 auto_d = {1: bx, 2: bx, 3: bx}
-            elif bt in ("枠連", "馬連", "ワイド", "馬単"):
+            elif bt in ("枠連", "馬連", "ワイド", "馬連ワイド", "馬単"):
                 if ai_t_pts <= 10:
                     auto_d = {1: ai_hon, 2: set(ai_opp[:ai_t_pts]), 3: set()}
                 else:
@@ -665,7 +665,7 @@ else:
 
         mk_st = st.session_state[rk_key]
 
-        cols_n = 1 if (bt in ("単勝", "複勝") or fm == "ボックス") else (2 if bt in ("枠連", "馬連", "ワイド", "馬単") else 3)
+        cols_n = 1 if (bt in ("単勝", "複勝", "単複") or fm == "ボックス") else (2 if bt in ("枠連", "馬連", "ワイド", "馬連ワイド", "馬単") else 3)
         h_cols = st.columns([2.7] + [0.65] * cols_n)
         next(iter(h_cols)).markdown("<div style='font-size:11px;color:#94a3b8;padding-top:4px;'>枠 / 印 / 馬名・オッズ</div>", unsafe_allow_html=True)
         for ci in range(cols_n):
@@ -703,37 +703,54 @@ else:
         tinv = sum(1.0 / max(1.1, v) for v in n2o.values())
         wp = {k: (1.0 / max(1.1, v)) / tinv for k, v in n2o.items()}
         cbs, seen = [], set()
-        if bt in ("単勝", "複勝"): cbs = [(a,) for a in n1]
-        elif bt in ("枠連", "馬連", "ワイド", "馬単"):
+        if bt in ("単勝", "複勝", "単複"):
+            cbs = [(a,) for a in n1]
+        elif bt in ("枠連", "馬連", "ワイド", "馬連ワイド", "馬単"):
             for a in n1:
                 for b in n2:
                     p = tuple(sorted((n2w[a], n2w[b]))) if bt == "枠連" else ((a, b) if bt == "馬単" else tuple(sorted((a, b))))
-                    if (bt == "枠連" or a != b) and p not in seen: seen.add(p); cbs.append(p)
+                    if (bt == "枠連" or a != b) and p not in seen:
+                        seen.add(p)
+                        cbs.append(p)
         else:
             for a in n1:
                 for b in n2:
                     for c in n3:
                         if len({a, b, c}) == 3:
                             t = (a, b, c) if bt == "3連単" else tuple(sorted((a, b, c)))
-                            if t not in seen: seen.add(t); cbs.append(t)
+                            if t not in seen:
+                                seen.add(t)
+                                cbs.append(t)
         if cbs:
             if ai_t_pts > 0 and len(cbs) > ai_t_pts:
                 cbs = sorted(cbs, key=lambda x: sum(wp.get(u, 0) for u in x), reverse=True)[:ai_t_pts]
-
             st.markdown("---")
             ex_rows = []
             for cb in cbs:
                 it = iter(cb)
                 a, b, c = next(it, 0), next(it, 0), next(it, 0)
-                if bt == "単勝": eo, lb = round(n2o[a], 1), f"{a:02d} ({n2nm[a]})"
-                elif bt == "複勝": eo, lb = round(max(1.1, n2o[a] * 0.28 + 0.5), 1), f"{a:02d} ({n2nm[a]})"
-                elif bt == "枠連": eo, lb = round(max(1.5, 0.75 / max(0.002, sum(wp[k] for k, wv in n2w.items() if wv == a) * sum(wp[k] for k, wv in n2w.items() if wv == b) * (1 if a == b else 2))), 1), f"枠{a}-{b}"
-                elif bt == "馬連": eo, lb = round(max(1.8, 0.775 / max(0.001, 2 * wp[a] * wp[b])), 1), f"{a:02d}-{b:02d} ({n2nm[a]}・{n2nm[b]})"
-                elif bt == "ワイド": eo, lb = round(max(1.2, 0.775 / max(0.002, 5.5 * wp[a] * wp[b])), 1), f"{a:02d}-{b:02d} ({n2nm[a]}・{n2nm[b]})"
-                elif bt == "馬単": eo, lb = round(max(2.2, 0.75 / max(0.0008, wp[a] * wp[b])), 1), f"{a:02d}→{b:02d} ({n2nm[a]}→{n2nm[b]})"
-                elif bt == "3連複": eo, lb = round(max(3.0, 0.75 / max(0.0002, 6 * wp[a] * wp[b] * wp[c])), 1), f"{a:02d}-{b:02d}-{c:02d} ({n2nm[a]}・{n2nm[b]}・{n2nm[c]})"
-                else: eo, lb = round(max(5.0, 0.725 / max(0.0001, wp[a] * wp[b] * wp[c])), 1), f"{a:02d}→{b:02d}→{c:02d} ({n2nm[a]}→{n2nm[b]}→{n2nm[c]})"
-                ex_rows.append({"cb": str(cb), "lb": lb, "eo": eo})
+                if bt == "単勝":
+                    ex_rows.append({"cb": f"{a:02d}", "lb": f"{a:02d} {n2nm.get(a,'')}", "eo": round(n2o[a], 1), "bet": 100})
+                elif bt == "複勝":
+                    ex_rows.append({"cb": f"{a:02d}", "lb": f"{a:02d} {n2nm.get(a,'')}", "eo": round(max(1.1, n2o[a] * 0.35), 1), "bet": 100})
+                elif bt == "単複":
+                    ex_rows.append({"cb": f"単{a:02d}", "lb": f"【単勝】{a:02d} {n2nm.get(a,'')}", "eo": round(n2o[a], 1), "bet": 100})
+                    ex_rows.append({"cb": f"複{a:02d}", "lb": f"【複勝】{a:02d} {n2nm.get(a,'')}", "eo": round(max(1.1, n2o[a] * 0.35), 1), "bet": 100})
+                elif bt == "枠連":
+                    ex_rows.append({"cb": f"{a}-{b}", "lb": f"{a}枠-{b}枠", "eo": round(max(1.5, (n2o.get(a,5)+n2o.get(b,5))*0.8), 1), "bet": 100})
+                elif bt == "馬連":
+                    ex_rows.append({"cb": f"{a:02d}-{b:02d}", "lb": f"{a:02d}-{b:02d}", "eo": round(max(1.8, (n2o[a]*n2o[b])**0.62), 1), "bet": 100})
+                elif bt == "ワイド":
+                    ex_rows.append({"cb": f"{a:02d}-{b:02d}", "lb": f"{a:02d}-{b:02d}", "eo": round(max(1.2, (n2o[a]*n2o[b])**0.38), 1), "bet": 100})
+                elif bt == "馬連ワイド":
+                    ex_rows.append({"cb": f"連{a:02d}-{b:02d}", "lb": f"【馬連】{a:02d}-{b:02d}", "eo": round(max(1.8, (n2o[a]*n2o[b])**0.62), 1), "bet": 100})
+                    ex_rows.append({"cb": f"ワ{a:02d}-{b:02d}", "lb": f"【ワイド】{a:02d}-{b:02d}", "eo": round(max(1.2, (n2o[a]*n2o[b])**0.38), 1), "bet": 100})
+                elif bt == "馬単":
+                    ex_rows.append({"cb": f"{a:02d}→{b:02d}", "lb": f"{a:02d}→{b:02d}", "eo": round(max(2.5, (n2o[a]*n2o[b])**0.72), 1), "bet": 100})
+                elif bt == "3連複":
+                    ex_rows.append({"cb": f"{a:02d}-{b:02d}-{c:02d}", "lb": f"{a:02d}-{b:02d}-{c:02d}", "eo": round(max(3.0, (n2o[a]*n2o[b]*n2o[c])**0.52), 1), "bet": 100})
+                else:
+                    ex_rows.append({"cb": f"{a:02d}→{b:02d}→{c:02d}", "lb": f"{a:02d}→{b:02d}→{c:02d}", "eo": round(max(5.0, (n2o[a]*n2o[b]*n2o[c])**0.68), 1), "bet": 100})
             off_k = f"off_{rk_key}"
             if off_k not in st.session_state: st.session_state[off_k] = set()
             off_s = st.session_state[off_k]
