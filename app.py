@@ -426,7 +426,8 @@ else:
             is_buy = cur_v in ("◎", "○", "▲", "△", "☆", "✓")
             is_del = cur_v == "消"
             card_bg = "background:linear-gradient(90deg,#331822 0%,#231722 100%);border:1px solid #991b1b;border-left:4px solid #ef4444;" if is_buy else ("background:#0b0f17;border:1px solid #1e293b;opacity:0.62;" if is_del else "background:#1e293b;border:1px solid #334155;")
-            btn_cls = f"mb_on_{row_id}" if is_buy else (f"mb_del_{row_id}" if is_del else f"mb_off_{row_id}")            with st.container(key=f"my_row_{row_id}"):
+            btn_cls = f"mb_on_{row_id}" if is_buy else (f"mb_del_{row_id}" if is_del else f"mb_off_{row_id}")
+            with st.container(key=f"my_row_{row_id}"):
                 if open_m_key == row_id:
                     c_m1, c_m2, c_card = st.columns((1, 1, 6))
                     for c_col, m_grp in ((c_m1, ("--", "◎", "○", "▲")), (c_m2, ("△", "☆", "✓", "消"))):
