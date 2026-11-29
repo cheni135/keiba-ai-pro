@@ -334,7 +334,7 @@ elif "AI検証" in page_mode:
                 od_v = float(g.loc[ix, "単勝オッズ"])
                 if rk_i < 3:
                     vdf.loc[ix, "_ai"] = ["◎", "○", "▲"][rk_i]
-                elif od_v >= 10.0 and ev_v >= 120.0 and ac < 3:
+                elif 10.0 <= od_v <= 60.0 and ev_v >= 120.0 and ac < 3:
                     vdf.loc[ix, "_ai"] = "穴"
                     ac += 1
                 elif sc_v >= avg_s and ev_v >= 90.0 and rc < 3:
@@ -413,7 +413,7 @@ else:
             amap[u_id] = "○"
         elif rk_i == 2:
             amap[u_id] = "▲"
-        elif od_v >= 10.0 and ev_v >= 120.0 and ana_cnt < 3:
+        elif 10.0 <= od_v <= 60.0 and ev_v >= 120.0 and ana_cnt < 3:
             amap[u_id] = "穴"
             ana_cnt += 1
         elif sc_v >= avg_sc_r and ev_v >= 90.0 and ren_cnt < 3:
