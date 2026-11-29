@@ -431,21 +431,25 @@ else:
                 c_my, c_card = st.columns((1, 7))
                 with c_my:
                     if open_m_key == row_id:
-                        with st.container(key=f"mp_grid_{row_id}"):
-                            for opt_m in ("--", "◎", "○", "▲", "△", "☆", "✓", "消"):
-                                with st.container(key=f"mp_{row_id}_{opt_m}"):
-                                    if st.button(opt_m, key=f"pick_{row_id}_{opt_m}", use_container_width=True):
-                                        new_v = "" if opt_m == "--" else opt_m
-                                        op = pdf_now[~((pdf_now["開催"].astype(str) == str(sk)) & (pdf_now["レース"].astype(str) == str(sr)) & (pdf_now["馬番"].astype(str).str.replace(".0","",regex=False) == str(u_no)))] if not pdf_now.empty else pd.DataFrame(columns=("開催","レース","馬番","印"))
-                                        nr = pd.DataFrame([{"開催": str(sk), "レース": str(sr), "馬番": int(u_no), "印": new_v}]) if new_v else pd.DataFrame()
-                                        upd = pd.concat([op, nr], ignore_index=True)
-                                        st.session_state["my_preds_df"] = upd
-                                        st.session_state["open_m_picker"] = ""
-                                        try:
-                                            save_csv("my_predictions.csv", upd, "update mark")
-                                        except Exception:
-                                            pass
-                                        st.rerun()
+                        g_opts = (("--", "△"), ("◎", "☆"), ("○", "✓"), ("▲", "消"))
+                        for l_m, r_m in g_opts:
+                            gc1, gc2 = st.columns(2)
+                            for g_col, opt_m in ((gc1, l_m), (gc2, r_m)):
+                                with g_col:
+                                    with st.container(key=f"mp_{row_id}_{opt_m}"):
+                                        if st.button(opt_m, key=f"pick_{row_id}_{opt_m}", use_container_width=True):
+                                            new_v = "" if opt_m == "--" else opt_m
+                                            op = pdf_now[~((pdf_now["開催"].astype(str) == str(sk)) & (pdf_now["レース"].astype(str) == str(sr)) & (pdf_now["馬番"].astype(str).str.replace(".0","",regex=False) == str(u_no)))] if not pdf_now.empty else pd.DataFrame(columns=("開催","レース","馬番","印"))
+                                            nr = pd.DataFrame([{"開催": str(sk), "レース": str(sr), "馬番": int(u_no), "印": new_v}]) if new_v else pd.DataFrame()
+                                            upd = pd.concat([op, nr], ignore_index=True)
+                                            st.session_state["my_preds_df"] = upd
+                                            st.session_state["open_m_picker"] = ""
+                                            try:
+                                                save_csv("my_predictions.csv", upd, "update mark")
+                                            except Exception:
+                                                pass
+                                            st.rerun()
+
                     else:
                         disp_m = cur_v if cur_v in ("◎", "○", "▲", "△", "☆", "✓", "消") else "--"
                         with st.container(key=btn_cls):
