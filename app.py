@@ -782,10 +782,10 @@ else:
             syn = round(1.0 / isum, 2)
             for x, w_v in zip(act_r, wts):
                 x["bet"] = max(100, int(round((bg * w_v / w_tot) / 100.0)) * 100)
-                m1, m2, m3 = st.columns(3)
-                m1.metric("選択点数", f"{len(act_r)}点")
-                m2.metric("合成オッズ", f"{syn}倍")
-                m3.metric("購入合計", f"{sum(x['bet'] for x in act_r):,}円")
+            m1, m2, m3 = st.columns(3)
+            m1.metric("選択点数", f"{len(act_r)}点")
+            m2.metric("合成オッズ", f"{syn}倍")
+            m3.metric("購入合計", f"{sum(x['bet'] for x in act_r):,}円")
             for x in ex_rows:
                 is_on = x["cb"] not in off_s
                 bc1, bc2 = st.columns([4.2, 0.8])
