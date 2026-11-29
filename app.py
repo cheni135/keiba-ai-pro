@@ -671,6 +671,7 @@ else:
         for ci in range(cols_n):
             lbl = "軸/BOX" if fm == "ボックス" else f"馬{ci+1}"
             h_cols[ci+1].markdown(f"<div style='text-align:center;font-size:11px;font-weight:bold;color:#38bdf8;padding-top:4px;'>{lbl}</div>", unsafe_allow_html=True)
+        rdf["_b_pop"] = rdf["単勝オッズ"].rank(method="min", ascending=True).astype(int)
         bdf = rdf.sort_values("馬番" if so_m == "枠順番" else "単勝オッズ")
         for r in bdf.to_dict("records"):
             u = int(r["馬番"])
@@ -678,13 +679,20 @@ else:
             my_m = b_smk.get(u, "-") or "-"
             ai_c = "#fb923c" if ai_m == "穴" else ("#64748b" if ai_m == "消" else "#fbbf24")
             my_c = "#f87171" if my_m in ("◎","○","▲","△","☆","✓") else ("#64748b" if my_m == "消" else "#38bdf8")
-            mk_txt = f"<div style='line-height:1.15;text-align:center;width:16px;'><div style='color:{ai_c};font-size:10px;font-weight:bold;'>{ai_m}</div><div style='color:{my_c};font-size:10px;font-weight:bold;'>{my_m}</div></div>"
+            mk_txt = f"<div style='line-height:1.15;text-align:center;width:15px;'><div style='color:{ai_c};font-size:10px;font-weight:bold;'>{ai_m}</div><div style='color:{my_c};font-size:10px;font-weight:bold;'>{my_m}</div></div>"
             w = int(r.get("枠番", 1))
             wc_b = w_hex_b.get(w, "#f8fafc")
             wt_c = "#0f172a" if w in (1, 5) else "#ffffff"
             row_op = "opacity:0.45;" if (my_m == "消" or (my_m == "-" and ai_m == "消")) else ""
+            pop_b = int(r["_b_pop"])
+            od_b = float(r["単勝オッズ"])
+            wr_b = float(r.get("AI予測勝率", 0))
+            sc_b = float(r.get("能力スコア", 0))
+            ev_b = float(r.get("期待値スコア", 0))
+            ev_cb = "#fbbf24" if ev_b >= 100 else "#94a3b8"
+            stat_line = f"<div style='display:flex;gap:5px;flex-wrap:wrap;font-size:9.5px;line-height:1.2;margin-top:2px;'><span style='color:#e2e8f0;font-weight:bold;'>{pop_b}人</span><span style='color:#f87171;font-weight:bold;'>{od_b:.1f}倍</span><span style='color:#38bdf8;'>勝{wr_b:.1f}%</span><span style='color:#fbbf24;'>能{sc_b:.1f}</span><span style='color:{ev_cb};font-weight:bold;'>期{ev_b:.0f}%</span></div>"
             rc = st.columns([2.7] + [0.65] * cols_n)
-            next(iter(rc)).markdown(f"<div style='{row_op}display:flex;align-items:center;gap:6px;background:#1e293b;border:1px solid #334155;border-radius:7px;padding:5px 7px;'><span style='background:{wc_b};color:{wt_c};font-weight:bold;padding:2px 6px;border-radius:4px;font-size:11px;'>{u}</span>{mk_txt}<div style='min-width:0;'><div style='color:#f8fafc;font-size:12px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'>{r['馬名']}</div><div style='color:#f87171;font-size:10.5px;'>{float(r['単勝オッズ']):.1f}倍 <span style='color:#94a3b8;'>(AI {float(r['能力スコア']):.1f})</span></div></div></div>", unsafe_allow_html=True)
+            next(iter(rc)).markdown(f"<div style='{row_op}display:flex;align-items:center;gap:5px;background:#1e293b;border:1px solid #334155;border-radius:7px;padding:5px 6px;'><span style='background:{wc_b};color:{wt_c};font-weight:bold;padding:2px 6px;border-radius:4px;font-size:11px;'>{u}</span>{mk_txt}<div style='min-width:0;flex:1;'><div style='color:#f8fafc;font-size:12px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'>{r['馬名']}</div>{stat_line}</div></div>", unsafe_allow_html=True)
             for ci in range(cols_n):
                 c_idx = ci + 1
                 on = u in mk_st[c_idx]
