@@ -505,8 +505,15 @@ else:
         st.markdown(f"<table style='width:100%;border-collapse:collapse;background:#0f172a;border:1px solid #334155;border-radius:6px;overflow:hidden;margin-bottom:12px;'><thead><tr style='background:#0f172a;color:#94a3b8;font-size:10px;border-bottom:1px solid #334155;'><th style='padding:5px 2px;'>自</th><th style='padding:5px 2px;'>AI</th><th style='padding:5px 5px;text-align:left;'>馬番・馬名</th><th style='padding:5px 3px;'>人気</th><th style='padding:5px 4px;text-align:right;'>オッズ</th><th style='padding:5px 4px;text-align:right;'>勝率</th><th style='padding:5px 4px;text-align:right;'>期待</th></tr></thead><tbody>{sum_rows}</tbody></table>", unsafe_allow_html=True)
 
     elif "買い目" in page_mode:
-        st.markdown("<style>div.st-key-buy_mode_sel,div.st-key-buy_mode_sel>div,div.st-key-buy_mode_sel div[data-testid='stButtonGroup']{width:100% !important;}div.st-key-buy_mode_sel div[role='radiogroup']{display:grid !important;grid-template-columns:1fr 1fr !important;width:100% !important;background:#0f172a !important;padding:4px !important;border-radius:8px !important;border:1px solid #334155 !important;gap:6px !important;margin-bottom:8px !important;}div.st-key-buy_mode_sel button{width:100% !important;background:transparent !important;color:#94a3b8 !important;border:1px solid transparent !important;border-radius:6px !important;padding:7px 0 !important;font-size:12.5px !important;font-weight:bold !important;justify-content:center !important;}div.st-key-buy_mode_sel button:is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive']){background:#0284c7 !important;border-color:#38bdf8 !important;color:#ffffff !important;}</style>", unsafe_allow_html=True)
-        b_mode = st.segmented_control("買い目モード", ["🤖 AI自動買い目", "✍️ 自分モード"], default="🤖 AI自動買い目", label_visibility="collapsed", key="buy_mode_sel") or "🤖 AI自動買い目"
+        st.markdown("<style>div.st-key-buy_mode_sel,div.st-key-buy_mode_sel>div,div.st-key-buy_mode_sel div[data-testid='stButtonGroup'],div.st-key-ai_pts_sel,div.st-key-ai_pts_sel>div,div.st-key-ai_pts_sel div[data-testid='stButtonGroup']{width:100% !important;}div.st-key-buy_mode_sel div[role='radiogroup']{display:grid !important;grid-template-columns:1fr 1fr !important;width:100% !important;background:#0f172a !important;padding:4px !important;border-radius:8px !important;border:1px solid #334155 !important;gap:6px !important;margin-bottom:6px !important;}div.st-key-buy_mode_sel button{width:100% !important;background:transparent !important;color:#94a3b8 !important;border:1px solid transparent !important;border-radius:6px !important;padding:6px 0 !important;font-size:12.5px !important;font-weight:bold !important;justify-content:center !important;}div.st-key-buy_mode_sel button:is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive']){background:#0284c7 !important;border-color:#38bdf8 !important;color:#ffffff !important;}div.st-key-ai_pts_sel div[role='radiogroup']{display:grid !important;grid-template-columns:repeat(6,1fr) !important;width:100% !important;gap:4px !important;margin-bottom:6px !important;}div.st-key-ai_pts_sel button{width:100% !important;min-width:0 !important;background:#1e293b !important;color:#cbd5e1 !important;border:1px solid #334155 !important;border-radius:6px !important;padding:5px 0 !important;font-size:11.5px !important;font-weight:bold !important;justify-content:center !important;}div.st-key-ai_pts_sel button:is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive']){background:#dc2626 !important;border-color:#f87171 !important;color:#ffffff !important;}</style>", unsafe_allow_html=True)
+        b_mode = st.segmented_control("モード", ["🤖 AI買い目", "✍️ 自分買い目"], default="🤖 AI買い目", label_visibility="collapsed", key="buy_mode_sel") or "🤖 AI買い目"
+        c_bt, c_fm = st.columns([1.4, 1.6])
+        st.markdown("<style>div[data-testid='stHorizontalBlock']{flex-wrap:nowrap !important;align-items:center !important;}div[data-testid='column'],div[data-testid='stColumn']{min-width:0 !important;}div[data-testid='stNumberInput'] input{padding:4px 6px !important;font-size:13px !important;}div[data-testid='stButton'] button{padding:2px 0 !important;min-height:34px !important;font-size:14px !important;font-weight:bold !important;}</style>", unsafe_allow_html=True)
+        bt = c_bt.selectbox("券種", ("3連複", "3連単", "馬連", "ワイド", "馬単", "枠連", "単勝", "複勝"), key=f"bt_{sk}_{sr}")
+        fm = c_fm.radio("方式", ("フォーメ", "ボックス"), horizontal=True, key=f"fm_{sk}_{sr}")
+        c_so, c_bg, c_cl = st.columns([1.3, 1.1, 0.7])
+        so_m = c_so.radio("並替", ("枠順番", "人気順"), horizontal=True, key=f"so_{sk}_{sr}")
+        bg = c_bg.number_input("予算", 100, 100000, 1000, 100, key=f"bg_{sk}_{sr}")
         pdf_b = st.session_state.get("my_preds_df", pd.DataFrame(columns=("開催","レース","馬番","印")))
         b_smk = {}
         if not pdf_b.empty and "馬番" in pdf_b.columns:
@@ -517,64 +524,49 @@ else:
         rdf = rdf.copy()
         rdf["My印"] = rdf["馬番"].astype(int).map(lambda x: b_smk.get(x, ""))
         w_hex_b = {1:"#f8fafc", 2:"#0f172a", 3:"#ef4444", 4:"#3b82f6", 5:"#eab308", 6:"#22c55e", 7:"#f97316", 8:"#ec4899"}
-        if "AI自動" in b_mode:
-            c_bt, c_pt, c_bg = st.columns([1.2, 1.0, 1.0])
-            bt = c_bt.selectbox("券種", ("3連複", "馬連", "ワイド", "3連単", "馬単", "単勝", "複勝"), key=f"abt_{sk}_{sr}")
-            t_pts = c_pt.selectbox("点数", (1, 3, 4, 6, 8, 10, 12, 15, 20), index=3, key=f"apt_{sk}_{sr}")
-            bg = c_bg.number_input("予算", 100, 100000, 1000, 100, key=f"abg_{sk}_{sr}")
-            ai_hon = set(rdf.loc[rdf["AI印"].isin(["◎"]), "馬番"].astype(int))
-            ai_opp = list(rdf[rdf["AI印"].isin(["○", "▲", "△", "穴", "✓"])].sort_values("期待値スコア", ascending=False)["馬番"].astype(int))
-            ai_top2 = list(rdf[rdf["AI印"].isin(["◎", "○", "▲"])].sort_values("能力スコア", ascending=False)["馬番"].astype(int))
-            if bt in ("単勝", "複勝"):
-                pick_u = list(rdf[rdf["AI印"].isin(["◎", "○", "▲", "穴"])].sort_values("期待値スコア", ascending=False)["馬番"].astype(int))[:t_pts]
-                mk_st = {1: set(pick_u), 2: set(), 3: set()}
-                st_desc = f"AI厳選期待値上位 {len(pick_u)}点"
-            elif bt in ("枠連", "馬連", "ワイド", "馬単"):
-                if t_pts <= 2:
-                    mk_st = {1: ai_hon, 2: set(ai_opp[:t_pts]), 3: set()}
-                    st_desc = f"◎1頭軸 → AI厳選相手{min(t_pts, len(ai_opp))}頭流し"
-                elif t_pts <= 6:
-                    mk_st = {1: ai_hon, 2: set(ai_opp[:t_pts]), 3: set()}
-                    st_desc = f"◎1頭軸 → 対抗・穴・連下{min(t_pts, len(ai_opp))}頭流し"
+        if "AI買い目" in b_mode:
+            pt_lbl = st.segmented_control("目標点数", ["1点", "3点", "6点", "10点", "15点", "20点"], default="6点", label_visibility="collapsed", key="ai_pts_sel") or "6点"
+            t_pts = int(pt_lbl.replace("点", ""))
+            rk_key = f"ai_mk_{sk}_{sr}_{bt}_{fm}_{t_pts}"
+            if rk_key not in st.session_state:
+                ai_hon = set(rdf.loc[rdf["AI印"].isin(["◎"]), "馬番"].astype(int))
+                ai_top2 = list(rdf[rdf["AI印"].isin(["◎", "○", "▲"])].sort_values("能力スコア", ascending=False)["馬番"].astype(int))
+                ai_opp = list(rdf[rdf["AI印"].isin(["○", "▲", "△", "穴", "✓"])].sort_values("期待値スコア", ascending=False)["馬番"].astype(int))
+                if bt in ("単勝", "複勝"):
+                    pu = set(list(rdf[rdf["AI印"].isin(["◎", "○", "▲", "穴"])].sort_values("期待値スコア", ascending=False)["馬番"].astype(int))[:t_pts])
+                    st.session_state[rk_key] = {1: pu, 2: set(), 3: set()}
+                elif fm == "ボックス":
+                    bx_n = 3 if t_pts <= 3 else (4 if t_pts <= 6 else (5 if t_pts <= 10 else 6))
+                    bx = set((ai_top2[:2] + ai_opp)[:bx_n])
+                    st.session_state[rk_key] = {1: bx, 2: bx, 3: bx}
+                elif bt in ("枠連", "馬連", "ワイド", "馬単"):
+                    st.session_state[rk_key] = {1: ai_hon, 2: set(ai_opp[:t_pts]), 3: set()}
+                elif bt == "3連複":
+                    if t_pts == 1:
+                        st.session_state[rk_key] = {1: ai_hon, 2: set(ai_top2[1:2]), 3: set(ai_top2[2:3])}
+                    elif t_pts == 3:
+                        st.session_state[rk_key] = {1: ai_hon, 2: set(ai_top2[1:2]), 3: set(ai_opp[:3])}
+                    elif t_pts == 6:
+                        st.session_state[rk_key] = {1: ai_hon, 2: set(ai_top2[1:3]), 3: set(ai_opp[:4])}
+                    elif t_pts == 10:
+                        st.session_state[rk_key] = {1: ai_hon, 2: set(ai_opp[:5]), 3: set(ai_opp[:5])}
+                    else:
+                        st.session_state[rk_key] = {1: set(ai_top2[:2]), 2: set(ai_opp[:4]), 3: set(ai_opp[:6])}
                 else:
-                    bx = set(ai_top2[:2] + ai_opp[:3])
-                    mk_st = {1: bx, 2: bx, 3: set()}
-                    st_desc = f"上位＋激走穴馬 {len(bx)}頭BOX（消馬除外）"
-            elif bt == "3連複":
-                if t_pts <= 3:
-                    mk_st = {1: ai_hon, 2: set(ai_top2[1:2]), 3: set(ai_opp[:t_pts])}
-                    st_desc = f"◎-○2頭軸 → 厳選相手{min(t_pts, len(ai_opp))}頭"
-                elif t_pts <= 6:
-                    mk_st = {1: ai_hon, 2: set(ai_top2[1:3]), 3: set(ai_opp[:4])}
-                    st_desc = "フォーメーション 1列目◎ / 2列目○▲ / 3列目△穴✓"
-                elif t_pts <= 10:
-                    mk_st = {1: ai_hon, 2: set(ai_opp[:5]), 3: set(ai_opp[:5])}
-                    st_desc = "◎1頭軸 → 対抗・穴・連下5頭流し（10点）"
-                else:
-                    mk_st = {1: set(ai_top2[:2]), 2: set(ai_opp[:4]), 3: set(ai_opp[:6])}
-                    st_desc = "広めフォーメーション（穴馬・抑え網羅）"
-            else:
-                if t_pts <= 4:
-                    mk_st = {1: ai_hon, 2: set(ai_top2[1:3]), 3: set(ai_opp[:3])}
-                    st_desc = "1着◎固定 → 2着○▲ → 3着厳選相手"
-                elif t_pts <= 12:
-                    mk_st = {1: set(ai_top2[:2]), 2: set(ai_top2[:3]), 3: set(ai_opp[:4])}
-                    st_desc = "1着◎○ → 2着◎○▲ → 3着△穴✓"
-                else:
-                    mk_st = {1: set(ai_top2[:2]), 2: set(ai_opp[:4]), 3: set(ai_opp[:5])}
-                    st_desc = "1着◎○ → 2着4頭 → 3着5頭フォーメーション"
-            st.markdown(f"<div style='background:#0f172a;border:1px solid #38bdf8;border-radius:7px;padding:6px 9px;margin-bottom:8px;font-size:11.5px;color:#38bdf8;'>🤖 <b>AI最適プラン（目標{t_pts}点）</b>：{st_desc}</div>", unsafe_allow_html=True)
-            fm = "フォーメ"
-            rk_key = f"ai_auto_{sk}_{sr}_{bt}_{t_pts}"
+                    if t_pts <= 3:
+                        st.session_state[rk_key] = {1: ai_hon, 2: set(ai_top2[1:2]), 3: set(ai_opp[:t_pts])}
+                    elif t_pts <= 6:
+                        st.session_state[rk_key] = {1: ai_hon, 2: set(ai_top2[1:3]), 3: set(ai_opp[:4])}
+                    elif t_pts <= 12:
+                        st.session_state[rk_key] = {1: set(ai_top2[:2]), 2: set(ai_top2[:3]), 3: set(ai_opp[:4])}
+                    else:
+                        st.session_state[rk_key] = {1: set(ai_top2[:2]), 2: set(ai_opp[:4]), 3: set(ai_opp[:5])}
+            if c_cl.button("消去", key=f"clr_{rk_key}"):
+                st.session_state[rk_key] = {1: set(), 2: set(), 3: set()}
+                st.rerun()
         else:
-            c_bt, c_fm = st.columns([1.4, 1.6])
-            bt = c_bt.selectbox("券種", ("3連複", "3連単", "馬連", "ワイド", "馬単", "枠連", "単勝", "複勝"), key=f"ubt_{sk}_{sr}")
-            fm = c_fm.radio("方式", ("フォーメ", "ボックス"), horizontal=True, key=f"ufm_{sk}_{sr}")
-            c_so, c_bg, c_cl = st.columns([1.3, 1.1, 0.7])
-            so_m = c_so.radio("並替", ("枠順番", "人気順"), horizontal=True, key=f"uso_{sk}_{sr}")
-            bg = c_bg.number_input("予算", 100, 100000, 1000, 100, key=f"ubg_{sk}_{sr}")
             sig_m = tuple(sorted(b_smk.items()))
-            rk_key = f"mk_{sk}_{sr}_{bt}_{hash(sig_m)}"
+            rk_key = f"my_mk_{sk}_{sr}_{bt}_{hash(sig_m)}"
             if rk_key not in st.session_state:
                 has_my = rdf["My印"].isin(["◎", "○", "▲", "△", "☆", "✓"]).any()
                 t_col = "My印" if has_my else "AI印"
@@ -586,36 +578,37 @@ else:
             if c_cl.button("消去", key=f"clr_{rk_key}"):
                 st.session_state[rk_key] = {1: set(), 2: set(), 3: set()}
                 st.rerun()
-            mk_st = st.session_state[rk_key]
-            cols_n = 1 if (bt in ("単勝", "複勝") or fm == "ボックス") else (2 if bt in ("枠連", "馬連", "ワイド", "馬単") else 3)
-            h_cols = st.columns([2.7] + [0.65] * cols_n)
-            next(iter(h_cols)).markdown("<div style='font-size:11px;color:#94a3b8;padding-top:4px;'>枠 / AI・自 / 馬名</div>", unsafe_allow_html=True)
+        mk_st = st.session_state[rk_key]
+        cols_n = 1 if (bt in ("単勝", "複勝") or fm == "ボックス") else (2 if bt in ("枠連", "馬連", "ワイド", "馬単") else 3)
+        h_cols = st.columns([2.7] + [0.65] * cols_n)
+        next(iter(h_cols)).markdown("<div style='font-size:11px;color:#94a3b8;padding-top:4px;'>枠 / 印 / 馬名・オッズ</div>", unsafe_allow_html=True)
+        for ci in range(cols_n):
+            lbl = "軸/BOX" if fm == "ボックス" else f"馬{ci+1}"
+            h_cols[ci+1].markdown(f"<div style='text-align:center;font-size:11px;font-weight:bold;color:#38bdf8;padding-top:4px;'>{lbl}</div>", unsafe_allow_html=True)
+        bdf = rdf.sort_values("馬番" if so_m == "枠順番" else "単勝オッズ")
+        for r in bdf.to_dict("records"):
+            u = int(r["馬番"])
+            ai_m = str(r.get("AI印", "-")) or "-"
+            my_m = b_smk.get(u, "-") or "-"
+            ai_c = "#fb923c" if ai_m == "穴" else ("#64748b" if ai_m == "消" else "#fbbf24")
+            my_c = "#f87171" if my_m in ("◎","○","▲","△","☆","✓") else ("#64748b" if my_m == "消" else "#38bdf8")
+            mk_txt = f"<div style='line-height:1.15;text-align:center;width:16px;'><div style='color:{ai_c};font-size:10px;font-weight:bold;'>{ai_m}</div><div style='color:{my_c};font-size:10px;font-weight:bold;'>{my_m}</div></div>"
+            w = int(r.get("枠番", 1))
+            wc_b = w_hex_b.get(w, "#f8fafc")
+            wt_c = "#0f172a" if w in (1, 5) else "#ffffff"
+            row_op = "opacity:0.45;" if (my_m == "消" or (my_m == "-" and ai_m == "消")) else ""
+            rc = st.columns([2.7] + [0.65] * cols_n)
+            next(iter(rc)).markdown(f"<div style='{row_op}display:flex;align-items:center;gap:6px;background:#1e293b;border:1px solid #334155;border-radius:7px;padding:5px 7px;'><span style='background:{wc_b};color:{wt_c};font-weight:bold;padding:2px 6px;border-radius:4px;font-size:11px;'>{u}</span>{mk_txt}<div style='min-width:0;'><div style='color:#f8fafc;font-size:12px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'>{r['馬名']}</div><div style='color:#f87171;font-size:10.5px;'>{float(r['単勝オッズ']):.1f}倍 <span style='color:#94a3b8;'>(AI {float(r['能力スコア']):.1f})</span></div></div></div>", unsafe_allow_html=True)
             for ci in range(cols_n):
-                lbl = "軸/BOX" if fm == "ボックス" else f"馬{ci+1}"
-                h_cols[ci+1].markdown(f"<div style='text-align:center;font-size:11px;font-weight:bold;color:#38bdf8;padding-top:4px;'>{lbl}</div>", unsafe_allow_html=True)
-            bdf = rdf.sort_values("馬番" if so_m == "枠順番" else "単勝オッズ")
-            for r in bdf.to_dict("records"):
-                u = int(r["馬番"])
-                ai_m = str(r.get("AI印", "-")) or "-"
-                my_m = b_smk.get(u, "-") or "-"
-                ai_c = "#fb923c" if ai_m == "穴" else ("#64748b" if ai_m == "消" else "#fbbf24")
-                my_c = "#f87171" if my_m in ("◎","○","▲","△","☆","✓") else ("#64748b" if my_m == "消" else "#38bdf8")
-                mk_txt = f"<div style='line-height:1.15;text-align:center;width:16px;'><div style='color:{ai_c};font-size:10px;font-weight:bold;'>{ai_m}</div><div style='color:{my_c};font-size:10px;font-weight:bold;'>{my_m}</div></div>"
-                w = int(r.get("枠番", 1))
-                wc_b = w_hex_b.get(w, "#f8fafc")
-                wt_c = "#0f172a" if w in (1, 5) else "#ffffff"
-                row_op = "opacity:0.45;" if (my_m == "消" or (my_m == "-" and ai_m == "消")) else ""
-                rc = st.columns([2.7] + [0.65] * cols_n)
-                next(iter(rc)).markdown(f"<div style='{row_op}display:flex;align-items:center;gap:6px;background:#1e293b;border:1px solid #334155;border-radius:7px;padding:5px 7px;'><span style='background:{wc_b};color:{wt_c};font-weight:bold;padding:2px 6px;border-radius:4px;font-size:11px;'>{u}</span>{mk_txt}<div style='min-width:0;'><div style='color:#f8fafc;font-size:12px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'>{r['馬名']}</div><div style='color:#f87171;font-size:10.5px;'>{float(r['単勝オッズ']):.1f}倍 <span style='color:#94a3b8;'>(AI {float(r['能力スコア']):.1f})</span></div></div></div>", unsafe_allow_html=True)
-                for ci in range(cols_n):
-                    c_idx = ci + 1
-                    on = u in mk_st[c_idx]
-                    if rc[c_idx].button("✓" if on else "・", key=f"cb_{rk_key}_{u}_{c_idx}", type="primary" if on else "secondary", use_container_width=True):
-                        if on:
-                            mk_st[c_idx].remove(u)
-                        else:
-                            mk_st[c_idx].add(u)
-                        st.rerun()
+                c_idx = ci + 1
+                on = u in mk_st[c_idx]
+                if rc[c_idx].button("✓" if on else "・", key=f"cb_{rk_key}_{u}_{c_idx}", type="primary" if on else "secondary", use_container_width=True):
+                    if on:
+                        mk_st[c_idx].remove(u)
+                    else:
+                        mk_st[c_idx].add(u)
+                    st.rerun()
+
 
         n1, n2, n3 = sorted(mk_st.get(1, set())), sorted(mk_st.get(1 if fm == "ボックス" else 2, set())), sorted(mk_st.get(1 if fm == "ボックス" else 3, set()))
         n2o = {int(r["馬番"]): float(r["単勝オッズ"]) for r in rdf.to_dict("records")}
