@@ -518,7 +518,9 @@ else:
             cur_v = cur_smk.get(u_no, "")
             wc = w_hex_a.get(int(r.get("枠番", 1)), "#f8fafc")
             mk_t = str(r.get("AI印", r.get("印", "")))
-            mk_b = f"<span style='background:#fbbf24;color:#0f172a;font-weight:bold;font-size:10px;padding:1px 5px;border-radius:4px;margin-left:5px;'>AI {mk_t}</span>" if mk_t in ("◎","○","▲","△","☆") else ""
+            mk_bg = "#fb923c" if mk_t == "穴" else ("#38bdf8" if mk_t == "✓" else ("#475569" if mk_t == "消" else "#fbbf24"))
+            mk_fg = "#f8fafc" if mk_t == "消" else "#0f172a"
+            mk_b = f"<span style='background:{mk_bg};color:{mk_fg};font-weight:bold;font-size:10px;padding:1px 5px;border-radius:4px;margin-left:5px;'>AI {mk_t}</span>" if mk_t in ("◎","○","▲","△","穴","✓","消") else ""
             ev_a = float(r.get("期待値スコア", 0)); ev_ca = "#fbbf24" if ev_a >= 100 else "#cbd5e1"; pop_n = int(r["_pop"])
             top_r = f"<span style='color:#38bdf8;'>勝率 {float(r['AI予測勝率']):.1f}%</span>" if a_so=="馬番順" else (f"<span style='color:#fbbf24;'>能力 {float(r['能力スコア']):.1f}点</span>" if a_so=="能力順" else (f"<span style='color:{ev_ca};'>期待値 {ev_a:.1f}%</span>" if a_so=="期待値" else f"<span style='color:#f87171;'>{pop_n}番人気 ({float(r['単勝オッズ']):.1f}倍)</span>"))
             sub_r = f"<div style='display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;'><span><b style='color:#e2e8f0;'>{pop_n}番人気</b></span><span>単勝 <b style='color:#f87171;'>{float(r['単勝オッズ']):.1f}倍</b></span><span>勝率 <b style='color:#38bdf8;'>{float(r['AI予測勝率']):.1f}%</b></span><span>能力 <b style='color:#fbbf24;'>{float(r['能力スコア']):.1f}</b></span><span>期待値 <b style='color:{ev_ca};'>{ev_a:.1f}%</b></span></div>"
