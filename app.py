@@ -297,31 +297,8 @@ elif "AI検証" in page_mode:
         vdf["3着内"] = (vdf["実着順"] <= 3).astype(int)
         vdf["単勝払戻"] = vdf["1着"] * vdf["単勝オッズ"] * 100
         st.caption(f"集計対象：{vdf.groupby(['開催', 'レース']).ngroups}レース（延べ{len(vdf)}頭）")
-        st.markdown("#### ① 能力スコア帯別の好走率（高スコアほど好走しているか？）")
-        bins, lbls = [0, 54.9, 59.9, 64.9, 69.9, 100], ["55未満", "55〜59", "60〜64", "65〜69", "70以上"]
-        vdf["スコア帯"] = pd.cut(vdf["能力スコア"], bins=bins, labels=lbls)
-        s_h = ""
-        for lb in reversed(lbls):
-            sub = vdf[vdf["スコア帯"] == lb]
-            if not sub.empty:
-                wr, fr = round(sub["1着"].mean()*100, 1), round(sub["3着内"].mean()*100, 1)
-                roi = round(sub["単勝払戻"].sum()/(len(sub)*100)*100, 1)
-                cr = "#f87171" if roi >= 100 else "#cbd5e1"
-                s_h += f"<tr style='border-bottom:1px solid #334155;text-align:right;'><td style='text-align:left;font-weight:bold;color:#38bdf8;padding:6px 8px;'>{lb}</td><td>{len(sub)}</td><td>{wr}%</td><td style='font-weight:bold;'>{fr}%</td><td style='color:{cr};font-weight:bold;padding-right:8px;'>{roi}%</td></tr>"
-        st.markdown(f"<table style='width:100%;border-collapse:collapse;background:#1e293b;color:#f8fafc;font-size:12px;border-radius:8px;overflow:hidden;'><thead><tr style='background:#0f172a;color:#94a3b8;text-align:right;'><th style='text-align:left;padding:6px 8px;'>スコア帯</th><th>頭数</th><th>勝率</th><th>複勝率</th><th style='padding-right:8px;'>単回収</th></tr></thead><tbody>{s_h}</tbody></table>", unsafe_allow_html=True)
-        st.markdown("#### ② 予測勝率 vs 実勝率（AIの確率予測は正確か？）")
-        pbins, plbls = [0, 4.9, 9.9, 19.9, 29.9, 100], ["5%未満", "5〜9%", "10〜19%", "20〜29%", "30%以上"]
-        vdf["勝率帯"] = pd.cut(vdf["AI予測勝率"], bins=pbins, labels=plbls)
-        p_h = ""
-        for lb in reversed(plbls):
-            sub = vdf[vdf["勝率帯"] == lb]
-            if not sub.empty:
-                ap, wr, fr = round(sub["AI予測勝率"].mean(), 1), round(sub["1着"].mean()*100, 1), round(sub["3着内"].mean()*100, 1)
-                cw = "#f87171" if wr >= ap else "#cbd5e1"
-                p_h += f"<tr style='border-bottom:1px solid #334155;text-align:right;'><td style='text-align:left;font-weight:bold;color:#38bdf8;padding:6px 8px;'>{lb}</td><td>{len(sub)}</td><td>{ap}%</td><td style='color:{cw};font-weight:bold;'>{wr}%</td><td style='padding-right:8px;'>{fr}%</td></tr>"
-        st.markdown(f"<table style='width:100%;border-collapse:collapse;background:#1e293b;color:#f8fafc;font-size:12px;border-radius:8px;overflow:hidden;'><thead><tr style='background:#0f172a;color:#94a3b8;text-align:right;'><th style='text-align:left;padding:6px 8px;'>予測勝率帯</th><th>頭数</th><th>平均予測</th><th>実勝率</th><th style='padding-right:8px;'>複勝率</th></tr></thead><tbody>{p_h}</tbody></table>", unsafe_allow_html=True)
-
-        st.markdown("#### 🎯 AI印別 成績&回収率（◎○の信頼度 & 穴馬の爆発力）")
+        st.markdown("<style>div.st-key-ai_sub_tab,div.st-key-ai_sub_tab>div,div.st-key-ai_sub_tab div[data-testid='stButtonGroup']{width:100% !important;}div.st-key-ai_sub_tab div[role='radiogroup']{display:grid !important;grid-template-columns:1fr 1fr !important;width:100% !important;background:#0f172a !important;padding:4px !important;border-radius:8px !important;border:1px solid #334155 !important;gap:6px !important;margin:6px 0 10px 0 !important;}div.st-key-ai_sub_tab button{width:100% !important;background:transparent !important;color:#94a3b8 !important;border:1px solid transparent !important;border-radius:6px !important;padding:7px 0 !important;font-size:12px !important;font-weight:bold !important;justify-content:center !important;}div.st-key-ai_sub_tab button:is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive']){background:#0284c7 !important;border-color:#38bdf8 !important;color:#ffffff !important;}</style>", unsafe_allow_html=True)
+        ai_sub = st.segmented_control("分析切替", ["📊 成績＆失敗分析", "📈 推移＆モデル比較"], default="📊 成績＆失敗分析", label_visibility="collapsed", key="ai_sub_tab") or "📊 成績＆失敗分析"
         vdf["_ai"] = ""
         for _, g in vdf.groupby(["開催", "レース"]):
             idxs = g.sort_values("能力スコア", ascending=False).index
@@ -345,24 +322,110 @@ elif "AI検証" in page_mode:
                     cc += 1
                 elif (od_v < 8.0 and ev_v < 75.0) or (sc_v <= low_c and ev_v < 80.0):
                     vdf.loc[ix, "_ai"] = "消"
-        rows_h = ""
-        for mk in ["◎", "○", "▲", "△", "穴", "✓", "消"]:
-            sub = vdf[vdf["_ai"] == mk]
-            if not sub.empty:
-                w_r = round(sub["1着"].mean() * 100, 1)
-                f_r = round(sub["3着内"].mean() * 100, 1)
-                roi = round(sub["単勝払戻"].sum() / (len(sub) * 100) * 100, 1)
-                avo = round(sub["単勝オッズ"].mean(), 1)
-                c_roi = "#f87171" if roi >= 100 else "#cbd5e1"
-                rows_h += f"<tr style='border-bottom:1px solid #334155;'><td style='padding:5px;text-align:center;font-weight:bold;color:#fbbf24;'>{mk}</td><td style='padding:5px;text-align:right;'>{len(sub)}</td><td style='padding:5px;text-align:right;'>{w_r}%</td><td style='padding:5px;text-align:right;font-weight:bold;'>{f_r}%</td><td style='padding:5px;text-align:right;color:{c_roi};font-weight:bold;'>{roi}%</td><td style='padding:5px;text-align:right;'>{avo}倍</td></tr>"
-        st.markdown(f"<table style='width:100%;border-collapse:collapse;background:#1e293b;color:#f8fafc;font-size:12px;margin-bottom:12px;'><thead><tr style='background:#0f172a;color:#94a3b8;'><th style='padding:5px;'>印</th><th style='padding:5px;text-align:right;'>数</th><th style='padding:5px;text-align:right;'>勝率</th><th style='padding:5px;text-align:right;'>複勝</th><th style='padding:5px;text-align:right;'>単回収</th><th style='padding:5px;text-align:right;'>平均倍</th></tr></thead><tbody>{rows_h}</tbody></table>", unsafe_allow_html=True)
-        st.markdown("#### 💥 穴馬 激走・好走ピックアップ（3着以内）")
-        hoshi_hit = vdf[(vdf["_ai"] == "穴") & (vdf["3着内"] == 1)].sort_values("単勝オッズ", ascending=False).head(10)
-        if hoshi_hit.empty:
-            st.caption("本日の穴印の3着以内好走はまだありません。")
+        if "推移" in ai_sub:
+            st.markdown("#### 📈 時系列での精度推移（直近10R / 30R / 100R）")
+            r_order = list(dict.fromkeys(zip(vdf["開催"], vdf["レース"])))
+            ts_rows = ""
+            for win_n in (10, 30, 100):
+                sub_keys = set(r_order[-win_n:])
+                sub_w = vdf[vdf.apply(lambda x: (x["開催"], x["レース"]) in sub_keys, axis=1)]
+                hon_w = sub_w[sub_w["_ai"] == "◎"]
+                if not hon_w.empty:
+                    act_n = len(hon_w)
+                    hw_r = round(hon_w["1着"].mean() * 100, 1)
+                    hf_r = round(hon_w["3着内"].mean() * 100, 1)
+                    h_roi = round(hon_w["単勝払戻"].sum() / (act_n * 100) * 100, 1)
+                    sc70 = sub_w[sub_w["能力スコア"] >= 70]
+                    f70 = f"{round(sc70['3着内'].mean()*100,1)}%" if not sc70.empty else "-"
+                    c_r = "#f87171" if h_roi >= 100 else "#cbd5e1"
+                    ts_rows += f"<tr style='border-bottom:1px solid #334155;'><td style='padding:5px;font-weight:bold;color:#38bdf8;'>直近{win_n}R <span style='font-size:10px;color:#94a3b8;'>({act_n}R)</span></td><td style='padding:5px;text-align:right;'>{hw_r}%</td><td style='padding:5px;text-align:right;font-weight:bold;'>{hf_r}%</td><td style='padding:5px;text-align:right;color:{c_r};font-weight:bold;'>{h_roi}%</td><td style='padding:5px;text-align:right;color:#fbbf24;'>{f70}</td></tr>"
+            st.markdown(f"<table style='width:100%;border-collapse:collapse;background:#1e293b;color:#f8fafc;font-size:12px;margin-bottom:14px;'><thead><tr style='background:#0f172a;color:#94a3b8;'><th style='padding:5px;text-align:left;'>期間</th><th style='padding:5px;text-align:right;'>◎勝率</th><th style='padding:5px;text-align:right;'>◎複勝</th><th style='padding:5px;text-align:right;'>◎単回収</th><th style='padding:5px;text-align:right;'>70点複勝</th></tr></thead><tbody>{ts_rows}</tbody></table>", unsafe_allow_html=True)
+
+            st.markdown("#### ⚔️ モデル比較（改善前旧モデル vs 現行AIモデル）")
+            vdf["_old_sc"] = vdf.get("着順着差指数", 50) * 0.5 + (100.0 / vdf["単勝オッズ"].clip(lower=1.1)) * 0.5
+            vdf["_old_hon"] = 0
+            for _, g in vdf.groupby(["開催", "レース"]):
+                top_old = g.sort_values("_old_sc", ascending=False).index[:1]
+                vdf.loc[top_old, "_old_hon"] = 1
+            old_h = vdf[vdf["_old_hon"] == 1]
+            new_h = vdf[vdf["_ai"] == "◎"]
+            cmp_rows = ""
+            for m_nm, m_df, c_m in (("改善前（旧モデル）", old_h, "#94a3b8"), ("現行AI（新モデル）", new_h, "#38bdf8")):
+                if not m_df.empty:
+                    mw = round(m_df["1着"].mean() * 100, 1)
+                    mf = round(m_df["3着内"].mean() * 100, 1)
+                    mr = round(m_df["単勝払戻"].sum() / (len(m_df) * 100) * 100, 1)
+                    rc_c = "#f87171" if mr >= 100 else "#cbd5e1"
+                    cmp_rows += f"<tr style='border-bottom:1px solid #334155;'><td style='padding:5px;font-weight:bold;color:{c_m};'>{m_nm}</td><td style='padding:5px;text-align:right;'>{mw}%</td><td style='padding:5px;text-align:right;font-weight:bold;'>{mf}%</td><td style='padding:5px;text-align:right;color:{rc_c};font-weight:bold;'>{mr}%</td></tr>"
+            st.markdown(f"<table style='width:100%;border-collapse:collapse;background:#1e293b;color:#f8fafc;font-size:12px;margin-bottom:12px;'><thead><tr style='background:#0f172a;color:#94a3b8;'><th style='padding:5px;text-align:left;'>モデル</th><th style='padding:5px;text-align:right;'>1着率</th><th style='padding:5px;text-align:right;'>3着内率</th><th style='padding:5px;text-align:right;'>単勝回収</th></tr></thead><tbody>{cmp_rows}</tbody></table>", unsafe_allow_html=True)
         else:
-            for r in hoshi_hit.to_dict("records"):
-                st.markdown(f"<div class='nk-card' style='margin-bottom:4px;'><div style='font-size:11px;color:#9ca3af;'>{r['開催']} {r['レース']} ｜ {int(r['実着順'])}着</div><b style='color:#fb923c;'>穴 {int(r['馬番'])}{r['馬名']}</b> <span style='font-size:12px;'>(単勝 {r['単勝オッズ']}倍 / 能力 {r['能力スコア']}点)</span></div>", unsafe_allow_html=True)
+            st.markdown("#### ① 能力スコア帯別の好走率（高スコアほど好走しているか？）")
+            bins, lbls = [0, 54.9, 59.9, 64.9, 69.9, 100], ["55未満", "55〜59", "60〜64", "65〜69", "70以上"]
+            vdf["スコア帯"] = pd.cut(vdf["能力スコア"], bins=bins, labels=lbls)
+            s_h = ""
+            for lb in reversed(lbls):
+                sub = vdf[vdf["スコア帯"] == lb]
+                if not sub.empty:
+                    wr, fr = round(sub["1着"].mean() * 100, 1), round(sub["3着内"].mean() * 100, 1)
+                    roi = round(sub["単勝払戻"].sum() / (len(sub) * 100) * 100, 1)
+                    cr = "#f87171" if roi >= 100 else "#cbd5e1"
+                    s_h += f"<tr style='border-bottom:1px solid #334155;'><td style='padding:5px;font-weight:bold;'>{lb}</td><td style='padding:5px;text-align:right;'>{len(sub)}</td><td style='padding:5px;text-align:right;'>{wr}%</td><td style='padding:5px;text-align:right;font-weight:bold;'>{fr}%</td><td style='padding:5px;text-align:right;color:{cr};font-weight:bold;'>{roi}%</td></tr>"
+            st.markdown(f"<table style='width:100%;border-collapse:collapse;background:#1e293b;color:#f8fafc;font-size:12px;margin-bottom:12px;'><thead><tr style='background:#0f172a;color:#94a3b8;'><th style='padding:5px;text-align:left;'>スコア帯</th><th style='padding:5px;text-align:right;'>頭数</th><th style='padding:5px;text-align:right;'>勝率</th><th style='padding:5px;text-align:right;'>複勝率</th><th style='padding:5px;text-align:right;'>単回収</th></tr></thead><tbody>{s_h}</tbody></table>", unsafe_allow_html=True)
+
+            st.markdown("#### ② 予測勝率 vs 実勝率（AIの確率予測は正確か？）")
+            pbins, plbls = [0, 4.9, 9.9, 19.9, 29.9, 100], ["5%未満", "5〜9%", "10〜19%", "20〜29%", "30%以上"]
+            vdf["勝率帯"] = pd.cut(vdf["AI予測勝率"], bins=pbins, labels=plbls)
+            p_h = ""
+            for lb in reversed(plbls):
+                sub = vdf[vdf["勝率帯"] == lb]
+                if not sub.empty:
+                    ap, wr, fr = round(sub["AI予測勝率"].mean(), 1), round(sub["1着"].mean() * 100, 1), round(sub["3着内"].mean() * 100, 1)
+                    cw = "#f87171" if wr >= ap else "#cbd5e1"
+                    p_h += f"<tr style='border-bottom:1px solid #334155;'><td style='padding:5px;font-weight:bold;'>{lb}</td><td style='padding:5px;text-align:right;'>{len(sub)}</td><td style='padding:5px;text-align:right;color:#94a3b8;'>{ap}%</td><td style='padding:5px;text-align:right;color:{cw};font-weight:bold;'>{wr}%</td><td style='padding:5px;text-align:right;'>{fr}%</td></tr>"
+            st.markdown(f"<table style='width:100%;border-collapse:collapse;background:#1e293b;color:#f8fafc;font-size:12px;margin-bottom:12px;'><thead><tr style='background:#0f172a;color:#94a3b8;'><th style='padding:5px;text-align:left;'>予測勝率帯</th><th style='padding:5px;text-align:right;'>頭数</th><th style='padding:5px;text-align:right;'>平均予測</th><th style='padding:5px;text-align:right;'>実勝率</th><th style='padding:5px;text-align:right;'>複勝率</th></tr></thead><tbody>{p_h}</tbody></table>", unsafe_allow_html=True)
+
+            st.markdown("#### 🎯 ③ AI印別 成績&回収率（◎○の信頼度 & 穴馬の爆発力）")
+            rows_h = ""
+            for mk in ["◎", "○", "▲", "△", "穴", "✓", "消"]:
+                sub = vdf[vdf["_ai"] == mk]
+                if not sub.empty:
+                    w_r = round(sub["1着"].mean() * 100, 1)
+                    f_r = round(sub["3着内"].mean() * 100, 1)
+                    roi = round(sub["単勝払戻"].sum() / (len(sub) * 100) * 100, 1)
+                    avo = round(sub["単勝オッズ"].mean(), 1)
+                    c_roi = "#f87171" if roi >= 100 else "#cbd5e1"
+                    rows_h += f"<tr style='border-bottom:1px solid #334155;'><td style='padding:5px;text-align:center;font-weight:bold;color:#fbbf24;'>{mk}</td><td style='padding:5px;text-align:right;'>{len(sub)}</td><td style='padding:5px;text-align:right;'>{w_r}%</td><td style='padding:5px;text-align:right;font-weight:bold;'>{f_r}%</td><td style='padding:5px;text-align:right;color:{c_roi};font-weight:bold;'>{roi}%</td><td style='padding:5px;text-align:right;'>{avo}倍</td></tr>"
+            st.markdown(f"<table style='width:100%;border-collapse:collapse;background:#1e293b;color:#f8fafc;font-size:12px;margin-bottom:12px;'><thead><tr style='background:#0f172a;color:#94a3b8;'><th style='padding:5px;'>印</th><th style='padding:5px;text-align:right;'>数</th><th style='padding:5px;text-align:right;'>勝率</th><th style='padding:5px;text-align:right;'>複勝</th><th style='padding:5px;text-align:right;'>単回収</th><th style='padding:5px;text-align:right;'>平均倍</th></tr></thead><tbody>{rows_h}</tbody></table>", unsafe_allow_html=True)
+
+            st.markdown("#### 💥 ④ 穴馬 激走・好走ピックアップ（3着以内）")
+            hoshi_hit = vdf[(vdf["_ai"] == "穴") & (vdf["3着内"] == 1)].sort_values("単勝オッズ", ascending=False).head(10)
+            if hoshi_hit.empty:
+                st.caption("本日の穴印の3着以内好走はまだありません。")
+            else:
+                for r in hoshi_hit.to_dict("records"):
+                    st.markdown(f"<div class='nk-card' style='margin-bottom:4px;'><div style='font-size:11px;color:#9ca3af;'>{r['開催']} {r['レース']} ｜ {int(r['実着順'])}着</div><b style='color:#fb923c;'>穴 {int(r['馬番'])}{r['馬名']}</b> <span style='font-size:12px;'>(単勝 {r['単勝オッズ']}倍 / 能力 {r['能力スコア']}点)</span></div>", unsafe_allow_html=True)
+
+            st.markdown("#### 🔍 ⑤ AI予想失敗分析（◎が4着以下に大敗した原因診断）")
+            f_cols = [("着順着差", "着順着差指数"), ("ラップ", "ラップタイム指数"), ("騎手勝負度", "厩舎・騎手勝負度"), ("枠順展開", "枠順・展開適合"), ("調教", "調教指数"), ("血統", "血統適性")]
+            hon_all = vdf[vdf["_ai"] == "◎"].copy()
+            hon_ok = hon_all[hon_all["3着内"] == 1]
+            hon_ng = hon_all[hon_all["3着内"] == 0]
+            if hon_ng.empty:
+                st.caption("◎の4着以下大敗レースはまだありません。")
+            else:
+                diag_rows = ""
+                for k, col_n in f_cols:
+                    if col_n in vdf.columns:
+                        ok_m = round(float(hon_ok[col_n].mean()), 1) if not hon_ok.empty else 0.0
+                        ng_m = round(float(hon_ng[col_n].mean()), 1)
+                        diff_v = round(ng_m - ok_m, 1)
+                        d_col = "#fb7185" if diff_v < -1.5 else ("#4ade80" if diff_v > 1.5 else "#cbd5e1")
+                        diag_rows += f"<tr style='border-bottom:1px solid #334155;'><td style='padding:5px;font-weight:bold;'>{k}</td><td style='padding:5px;text-align:right;color:#4ade80;'>{ok_m}点</td><td style='padding:5px;text-align:right;color:#fb7185;'>{ng_m}点</td><td style='padding:5px;text-align:right;color:{d_col};font-weight:bold;'>{diff_v:+.1f}</td></tr>"
+                st.markdown(f"<table style='width:100%;border-collapse:collapse;background:#1e293b;color:#f8fafc;font-size:12px;margin-bottom:8px;'><thead><tr style='background:#0f172a;color:#94a3b8;'><th style='padding:5px;text-align:left;'>評価項目</th><th style='padding:5px;text-align:right;'>◎好走時</th><th style='padding:5px;text-align:right;'>◎大敗時</th><th style='padding:5px;text-align:right;'>差</th></tr></thead><tbody>{diag_rows}</tbody></table>", unsafe_allow_html=True)
+                for _, fr in hon_ng.tail(5).iterrows():
+                    low_tags = [k for k, col_n in f_cols if col_n in fr and float(fr.get(col_n, 60)) < 55.0]
+                    tag_s = "・".join(low_tags) if low_tags else "展開・ペース不向き"
+                    st.markdown(f"<div style='background:#0f172a;border-left:3px solid #fb7185;padding:6px 8px;border-radius:5px;margin-bottom:4px;font-size:11.5px;'><div style='color:#94a3b8;font-size:10.5px;'>{fr['開催']} {fr['レース']} ｜ 結果 <b style='color:#fb7185;'>{int(fr['実着順'])}着</b></div><div>◎{int(fr['馬番'])}{fr['馬名']}（単勝{fr['単勝オッズ']}倍）→ 弱点要因：<b style='color:#fbbf24;'>{tag_s}</b></div></div>", unsafe_allow_html=True)
 
 else:
     import re
