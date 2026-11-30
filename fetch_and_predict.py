@@ -144,8 +144,20 @@ if os.path.exists("target_kaisai.txt"):
             p_runs = re.findall(r"\b\d{2}\.\d\s+(\d{1,2}(?:-\d{1,2}){1,3})\b", seg)
             valid_pos = [sum(int(x) for x in pr.split("-") if 1 <= int(x) <= 18) / len([x for x in pr.split("-") if 1 <= int(x) <= 18]) for pr in p_runs[:4] if len([x for x in pr.split("-") if 1 <= int(x) <= 18]) >= 2]
             avg_p = (sum(valid_pos) / len(valid_pos)) if valid_pos else 0.0
-            jk_map = {"ルメー":"ルメール","モレイ":"モレイラ","Ｃ．デム":"C.デムーロ","Ｍ．デム":"M.デムーロ","デムー":"デムーロ","プーシ":"プーシャン","マーカ":"マーカンド","レーン":"レーン","ムーア":"ムーア","ビュイ":"ビュイック","スミヨ":"スミヨン","ドイル":"H.ドイル","バルザ":"バルザローナ","キング":"R.キング","シュタ":"シュタルケ","バシュ":"バシュロ","ピーヒ":"ピーヒュレク","フォー":"フォーリー","ムルザ":"ムルザバエフ","マクド":"マクドナルド","パート":"パートン"}
-            jk_full = jk_map.get(m.group(3), m.group(3))
+            jk_raw = m.group(3)
+            jk_full = jk_raw
+            if re.search(r"[ァ-ヶー]{2,}|[A-Za-zＡ-Ｚ]", jk_raw) and not re.fullmatch(r"[一-龥]{2,5}", jk_raw):
+                try:
+                    w_q = re.sub(r"^[A-Za-zＡ-Ｚ．\.]+", "", jk_raw)
+                    qu = "https://netkeiba.com" + urllib.parse.quote(w_q.encode("euc-jp", errors="ignore"))
+                    qh = urllib.request.urlopen(urllib.request.Request(qu, headers={"User-Agent": "Mozilla/5.0"}), timeout=5).read().decode("euc-jp", errors="ignore")
+                    init_c = re.match(r"^([A-Za-zＡ-Ｚ])", jk_raw)
+                    pat_j = (re.escape(init_c.group(1).translate(str.maketrans("ＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺ", "ABCDEFGHIJKLMNOPQRSTUVWXYZ"))) + r"[\.．・]?" + re.escape(w_q) + r"[^\"<]*") if init_c else (re.escape(w_q) + r"[^\"<]*")
+                    jm = re.search(r'title="(' + pat_j + r')"', qh)
+                    if jm:
+                        jk_full = jm.group(1).strip()
+                except Exception:
+                    pass
             past_info[nm_p] = (m.group(2), jk_full, float(m.group(4)), avg_p)
 
         base_horses = []
