@@ -165,6 +165,7 @@ if os.path.exists("target_kaisai.txt"):
             if not nm:
                 cands = [x for x in ulns[:6] if re.fullmatch(r"[ァ-ヶー・]{2,14}", x) and x not in ng_words]
                 nm = cands[1] if len(cands) >= 2 else (cands[0] if cands else f"馬{uma}")
+
             valid_pos = []
             for l_txt in ulns:
                 pm = re.search(r"\b\d{2}\.\d\s+(\d{1,2}(?:-\d{1,2}){1,3})\b", l_txt)
