@@ -251,7 +251,8 @@ if "df" in locals():
 # 毎週自動で直近開催（土日＋月曜開催があれば月曜も）の開催コードを target_kaisai.txt に更新
 if not (now.weekday() == 0 and now.hour < 17):
     try:
-        cal_u = "https://netkeiba.com" + str(now.year) + "&month=" + str(now.month)
+        base_u = "https://race." + "://netkeiba.com"
+        cal_u = base_u + "calendar.html?year=" + str(now.year) + "&month=" + str(now.month)
         req_c = urllib.request.Request(cal_u, headers={"User-Agent": "Mozilla/5.0"})
         cal_h = urllib.request.urlopen(req_c, timeout=10).read().decode("euc-jp", errors="ignore")
         found_c = sorted(set(re.findall(r"kaisai_date=(\d{8})", cal_h)))
@@ -259,7 +260,7 @@ if not (now.weekday() == 0 and now.hour < 17):
         future_d = [d for d in found_c if d >= today_s][:3]
         sub_codes = []
         for fd in future_d:
-            su = "https://netkeiba.com" + str(fd)
+            su = base_u + "race_list_sub.html?kaisai_date=" + str(fd)
             sh = urllib.request.urlopen(urllib.request.Request(su, headers={"User-Agent": "Mozilla/5.0"}), timeout=10).read().decode("euc-jp", errors="ignore")
             for kc in re.findall(r"race_id=(\d{10})\d{2}", sh):
                 if kc not in sub_codes:
