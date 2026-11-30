@@ -106,15 +106,21 @@ if os.path.exists("target_kaisai.txt"):
         wt_val = wt_m.group(1) if wt_m else "晴"
         st_val = st_m.group(1) if st_m else "良"
 
-        c_idx = idx_b // 12
-        rnum = (idx_b % 12) + 1
-        if c_idx < len(k_codes):
-            kc = k_codes[c_idx]
+        rid_m = re.search(r"race_id=(\d{10})(\d{2})", html_part)
+        if rid_m:
+            kc = rid_m.group(1)
+            rnum = int(rid_m.group(2))
             place = p_map.get(kc[4:6], "東京")
             k_label = f"{int(kc[6:8])}回{place}{int(kc[8:10])}日"
         else:
-            place = next((p for p in p_map.values() if p in flat), "東京")
-            k_label = f"5回{place}7日"
+            c_idx = idx_b // 12
+            rnum = (idx_b % 12) + 1
+            if c_idx < len(k_codes):
+                kc = k_codes[c_idx]
+                place = p_map.get(kc[4:6], "東京")
+                k_label = f"{int(kc[6:8])}回{place}{int(kc[8:10])}日"
+            else:
+                continue
 
         r_name = "一般戦"
         rn_g = re.search(r'\b(J・GIII|J・GII|J・GI|J・G3|J・G2|J・G1|GIII|GII|GI|G3|G2|G1|L)\b\s*([^\s|<>]{2,22})', flat)
