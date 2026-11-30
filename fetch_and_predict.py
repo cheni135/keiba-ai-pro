@@ -86,6 +86,7 @@ if os.path.exists("target_kaisai.txt"):
     for idx_b, blk in enumerate(valid_blks):
         parts = blk.split("<!-- ODDS_JSON -->")
         html_part = parts[0]
+        html_part = re.sub(r'<[^>]+>', ' ', html_part)
         odds_part = parts[1] if len(parts) > 1 else ""
         # オッズAPIのJSONから {馬番(int): 単勝オッズ(float)} の辞書を作成
         real_odds_map = {}
