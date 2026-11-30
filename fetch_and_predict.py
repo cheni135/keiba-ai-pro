@@ -164,10 +164,9 @@ if os.path.exists("target_kaisai.txt"):
                 nk = f"https://{s}{s}netkeiba.com"
                 rows.append({"開催":k_label,"レース":f"{rnum}R {r_name} ({baba}{dist}m)","レース番号":rnum,"枠番":wk,"馬番":uma,"馬名":nm,"性齢":sa,"斤量":kn,"騎手":jk,"脚質":st_v,"馬場":baba,"距離":dist,"天候":wt_val,"馬場状態":st_v,"実オッズ":od_val,"単勝オッズ":od_val,"クラス":rcls,"クラス補正":cbon,"更新日時":now.strftime("%Y/%m/%d %H:%M")})
         else:
-            m_od_area = re.search(r"単勝\s+複勝\s+([\s\S]{30,1500}?)(?:枠連|馬連|ワイド)", html_part)
+            m_od_area = re.search(r"枠番\s+馬番\s+馬名\s+単勝\s+複勝\s+([\s\S]{20,2500})", html_part)
             if m_od_area:
-                od_items = re.findall(r"([1-8])\s+([1-9]|1[0-8])\s+([ァ-ヶー・]{2,14})\s+(\d+\.\d)", m_od_area.group(1))
-                tot_s = len(od_items)
+                od_items = re.findall(r"(?<!\d)([1-8])\s+([1-9]|1[0-8])\s+([ァ-ヶー・]{2,14})\s+(\d+\.\d)", m_od_area.group(1))
                 for wk_s, uma_s, nm_s, od_s in od_items:
                     uma = int(uma_s)
                     od_val = real_odds_map.get(uma, float(od_s))
