@@ -155,7 +155,7 @@ if os.path.exists("target_kaisai.txt"):
                 if l_txt.startswith("(") and l_txt.endswith(")") and idx_l >= 1:
                 if l_txt.startswith("(") and l_txt.endswith(")") and idx_l >= 2:
                     pre_nms = [x for x in ulns[:idx_l] if re.fullmatch(r"[ァ-ヶー・]{2,18}", x) and x not in ng_words]
-                 if len(pre_nms) >= 2:
+                if len(pre_nms) >= 2:
                      nm = pre_nms[-2]
                 if not nm and re.match(r"^(美浦|栗東|地方|海外)・", l_txt) and idx_l >= 2:
                     cands = [x for x in ulns[:idx_l] if re.fullmatch(r"[ァ-ヶー・]{2,14}", x) and x not in ng_words]
