@@ -152,9 +152,13 @@ if os.path.exists("target_kaisai.txt"):
         for uma, ulns in uma_blocks:
             nm, sa, jk, kn = "", "牡3", "", 55.0
             for idx_l, l_txt in enumerate(ulns[:15]):
-                if re.match(r"^(美浦|栗東|地方|海外)・", l_txt) and idx_l >= 2:
+            for idx_l, l_txt in enumerate(ulns[:15]):
+                if l_txt.startswith("(") and l_txt.endswith(")") and idx_l >= 2:
+                    if re.fullmatch(r"[ァ-ヶー・]{2,14}", ulns[idx_l - 2]) and ulns[idx_l - 2] not in ng_words:
+                        nm = ulns[idx_l - 2]
+                if not nm and re.match(r"^(美浦|栗東|地方|海外)・", l_txt) and idx_l >= 2:
                     cands = [x for x in ulns[:idx_l] if re.fullmatch(r"[ァ-ヶー・]{2,14}", x) and x not in ng_words]
-                    nm = cands[1] if len(cands) >= 2 else (cands[0] if cands else "")
+                    nm = cands[0] if cands else ""
                 m_sa = re.match(r"^([牡牝セ]\d)", l_txt)
                 if m_sa:
                     sa = m_sa.group(1)
@@ -164,7 +168,7 @@ if os.path.exists("target_kaisai.txt"):
                         kn = float(ulns[idx_l + 2])
             if not nm:
                 cands = [x for x in ulns[:6] if re.fullmatch(r"[ァ-ヶー・]{2,14}", x) and x not in ng_words]
-                nm = cands[1] if len(cands) >= 2 else (cands[0] if cands else f"馬{uma}")
+                nm = cands[0] if cands else f"馬{uma}"
 
             valid_pos = []
             for l_txt in ulns:
