@@ -237,21 +237,21 @@ if os.path.exists("result_raw.txt"):
                 rk_v, wk_v, um_v = int(lns[i]), int(lns[i+1]), int(lns[i+2])
                 if 1 <= rk_v <= 18 and 1 <= wk_v <= 8 and 1 <= um_v <= 18:
                     res_map[(kl, r_n, um_v)] = rk_v
-df["実着順"] = [res_map.get((str(r["開催"]), int(r["レース番号"]), int(r["馬番"])), 0) for _, r in df.iterrows()]
-
-df.to_csv("latest_races.csv", index=False, encoding="utf-8-sig")
-done_df = df[df["実着順"] > 0].copy()
-if not done_df.empty:
-    if os.path.exists("history_races.csv"):
-        old_h = pd.read_csv("history_races.csv", encoding="utf-8-sig")
-        done_df = pd.concat([old_h, done_df], ignore_index=True).drop_duplicates(subset=["開催", "レース番号", "馬番"], keep="last")
-    done_df.to_csv("history_races.csv", index=False, encoding="utf-8-sig")
-print("Saved rows:", len(df))
+if "df" in locals():
+    df["実着順"] = [res_map.get((str(r["開催"]), int(r["レース番号"]), int(r["馬番"])), 0) for _, r in df.iterrows()]
+    df.to_csv("latest_races.csv", index=False, encoding="utf-8-sig")
+    done_df = df[df["実着順"] > 0].copy()
+    if not done_df.empty:
+        if os.path.exists("history_races.csv"):
+            old_h = pd.read_csv("history_races.csv", encoding="utf-8-sig")
+            done_df = pd.concat([old_h, done_df], ignore_index=True).drop_duplicates(subset=["開催", "レース番号", "馬番"], keep="last")
+        done_df.to_csv("history_races.csv", index=False, encoding="utf-8-sig")
+    print("Saved rows:", len(df))
 
 # 毎週自動で直近開催（土日＋月曜開催があれば月曜も）の開催コードを target_kaisai.txt に更新
 if not (now.weekday() == 0 and now.hour < 17):
     try:
-        cal_u = f"https://netkeiba.com{now.year}&month={now.month}"
+        cal_u = "https://netkeiba.com" + str(now.year) + "&month=" + str(now.month)
         req_c = urllib.request.Request(cal_u, headers={"User-Agent": "Mozilla/5.0"})
         cal_h = urllib.request.urlopen(req_c, timeout=10).read().decode("euc-jp", errors="ignore")
         found_c = sorted(set(re.findall(r"kaisai_date=(\d{8})", cal_h)))
@@ -259,7 +259,7 @@ if not (now.weekday() == 0 and now.hour < 17):
         future_d = [d for d in found_c if d >= today_s][:3]
         sub_codes = []
         for fd in future_d:
-            su = f"https://netkeiba.com{fd}"
+            su = "https://netkeiba.com" + str(fd)
             sh = urllib.request.urlopen(urllib.request.Request(su, headers={"User-Agent": "Mozilla/5.0"}), timeout=10).read().decode("euc-jp", errors="ignore")
             for kc in re.findall(r"race_id=(\d{10})\d{2}", sh):
                 if kc not in sub_codes:
