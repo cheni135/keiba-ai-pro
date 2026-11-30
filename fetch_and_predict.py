@@ -134,17 +134,17 @@ if os.path.exists("target_kaisai.txt"):
         rcls, cbon = ("G1", 6.0) if ("G1" in flat[:1200] or "ジャパン" in r_name) and rnum >= 10 else ("G2", 4.5) if "G2" in flat[:1200] and rnum >= 10 else ("G3", 3.5) if "G3" in flat[:1200] and rnum >= 10 else ("OP", 2.5) if ("オープン" in r_name or "L" in flat[:600]) and rnum >= 9 else ("条件戦", 0.0)
 
         past_info = {}
-        pat_h = re.finditer(r"(?<!\d)(?:[1-8]\s+)?([1-9]|1[0-8])\s+\S+\s+([ァ-ヶー・]{2,14})(?:B|BL)?\s+\S+\s*\([^)]+\)\s*(?:美浦|栗東|地方|海外)・[^\s]+.{1,220}?\s+([牡牝セ]\d)\S*\s+([▲△◇☆]?[一-龥ァ-ヶー]{2,6})\s+(\d{2}\.\d)", html_part)
+        pat_h = re.finditer(r"([ァ-ヶー・]{2,14})(?:B|BL)?\s+\S+\s*\([^)]+\)\s*(?:美浦|栗東|地方|海外)・[^\s]+[\s\S]{1,280}?\s+([牡牝セ]\d)\S*\s+([▲△◇☆]?[一-龥ァ-ヶー]{2,6})\s+(\d{2}\.\d)", html_part)
         m_list = list(pat_h)
         tot_p = len(m_list)
         for idx_m, m in enumerate(m_list):
-            u_p = int(m.group(1))
+            nm_p = m.group(1)
             end_pos = m_list[idx_m + 1].start() if idx_m + 1 < tot_p else min(len(html_part), m.end() + 1200)
             seg = html_part[m.end():end_pos]
             p_runs = re.findall(r"\b\d{2}\.\d\s+(\d{1,2}(?:-\d{1,2}){1,3})\b", seg)
             valid_pos = [sum(int(x) for x in pr.split("-") if 1 <= int(x) <= 18) / len([x for x in pr.split("-") if 1 <= int(x) <= 18]) for pr in p_runs[:4] if len([x for x in pr.split("-") if 1 <= int(x) <= 18]) >= 2]
             avg_p = (sum(valid_pos) / len(valid_pos)) if valid_pos else 0.0
-            past_info[u_p] = (m.group(2), m.group(3), m.group(4), float(m.group(5)), avg_p)
+            past_info[nm_p] = (m.group(2), m.group(3), float(m.group(4)), avg_p)
 
         base_horses = []
         if odds_part:
@@ -165,7 +165,7 @@ if os.path.exists("target_kaisai.txt"):
 
         tot = len(base_horses) if base_horses else tot_p
         for wk_o, uma, nm_o, od_o in base_horses:
-            nm_p, sa, jk, kn, avg_p = past_info.get(uma, (nm_o, "牡3", "", 55.0, 0.0))
+            sa, jk, kn, avg_p = past_info.get(nm_o, ("牡3", "", 55.0, 0.0))
             od_val = real_odds_map.get(uma, od_o)
             if avg_p > 0:
                 pos_ratio = (avg_p - 1.0) / max(1.0, float(tot - 1))
