@@ -140,10 +140,10 @@ if os.path.exists("target_kaisai.txt"):
         tot = len(m_list)
         for idx_m, m in enumerate(m_list):
             uma = int(m.group(1))
-            nm = m.group(3)
-            sa = m.group(5)
-            jk = m.group(6)
-            kn = float(m.group(7))
+            nm = m.group(2)
+            sa = m.group(3)
+            jk = m.group(4)
+            kn = float(m.group(5))
             end_pos = m_list[idx_m + 1].start() if idx_m + 1 < tot else min(len(html_part), m.end() + 1200)
             seg = html_part[m.end():end_pos]
             p_runs = re.findall(r"\b\d{2}\.\d\s+(\d{1,2}(?:-\d{1,2}){1,3})\b", seg)
