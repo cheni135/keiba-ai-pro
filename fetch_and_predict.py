@@ -248,14 +248,24 @@ if not done_df.empty:
     done_df.to_csv("history_races.csv", index=False, encoding="utf-8-sig")
 print("Saved rows:", len(df))
 
-# 毎週自動で来週の開催候補コードを target_kaisai.txt に更新（JRA月別標準ローテーション）
-nxt_sun = now + timedelta(days=(6 - now.weekday()) % 7)
-if now.weekday() == 6 and now.hour >= 17:
-    nxt_sun += timedelta(days=7)
-yr = nxt_sun.strftime("%Y")
-m_rot = {1:["0601","0801"],2:["0501","0802","1001"],3:["0602","0901","0701"],4:["0603","0902","0301"],5:["0502","0803","0401"],6:["0503","0903","0201"],7:["0302","1002","0202"],8:["0402","0702","0101"],9:["0604","0904","0102"],10:["0504","0804","0403"],11:["0505","0805","0303"],12:["0605","0905","0703"]}
-wk_idx = min(4, (nxt_sun.day - 1) // 7 + 1)
-d_sat, d_sun = f"{wk_idx*2-1:02d}", f"{wk_idx*2:02d}"
-auto_codes = [f"{yr}{kc}{d}" for kc in m_rot.get(nxt_sun.month, ["0505","0805"]) for d in (d_sat, d_sun)]
-with open("target_kaisai.txt", "w", encoding="utf-8") as tf:
-    tf.write("\n".join(auto_codes) + "\n")
+# 毎週自動で直近開催（土日＋月曜開催があれば月曜も）の開催コードを target_kaisai.txt に更新
+if not (now.weekday() == 0 and now.hour < 17):
+    try:
+        cal_u = f"https://netkeiba.com{now.year}&month={now.month}"
+        req_c = urllib.request.Request(cal_u, headers={"User-Agent": "Mozilla/5.0"})
+        cal_h = urllib.request.urlopen(req_c, timeout=10).read().decode("euc-jp", errors="ignore")
+        found_c = sorted(set(re.findall(r"kaisai_date=(\d{8})", cal_h)))
+        today_s = now.strftime("%Y%m%d")
+        future_d = [d for d in found_c if d >= today_s][:3]
+        sub_codes = []
+        for fd in future_d:
+            su = f"https://netkeiba.com{fd}"
+            sh = urllib.request.urlopen(urllib.request.Request(su, headers={"User-Agent": "Mozilla/5.0"}), timeout=10).read().decode("euc-jp", errors="ignore")
+            for kc in re.findall(r"race_id=(\d{10})\d{2}", sh):
+                if kc not in sub_codes:
+                    sub_codes.append(kc)
+        if sub_codes:
+            with open("target_kaisai.txt", "w", encoding="utf-8") as tf:
+                tf.write("\n".join(sub_codes) + "\n")
+    except Exception as e:
+        print("Calendar auto-update fallback:", e)
