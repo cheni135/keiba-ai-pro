@@ -149,25 +149,31 @@ if os.path.exists("target_kaisai.txt"):
         base_horses = []
         if odds_part:
             o_txt = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', odds_part))
-            sec_o = o_txt.split("単勝・複勝")[1] if "単勝・複勝" in o_txt else o_txt
+            sec_o = o_txt.split("単勝・複勝", 1)[-1]
             for om in re.finditer(r'\b([1-8])\s+([1-9]|1[0-8])\s+([ァ-ヶー・]{2,14})\s+(\d+\.\d)', sec_o):
                 u_o = int(om.group(2))
                 if not any(x[1] == u_o for x in base_horses):
                     base_horses.append((int(om.group(1)), u_o, om.group(3), float(om.group(4))))
 
+        if not base_horses:
+            m_od_area = re.search(r"枠番\s+馬番\s+馬名\s+単勝\s+複勝\s+([\s\S]{20,2500})", html_part)
+            if m_od_area:
+                for om in re.finditer(r"(?<!\d)([1-8])\s+([1-9]|1[0-8])\s+([ァ-ヶー・]{2,14})\s+(\d+\.\d)", m_od_area.group(1)):
+                    u_o = int(om.group(2))
+                    if not any(x[1] == u_o for x in base_horses):
+                        base_horses.append((int(om.group(1)), u_o, om.group(3), float(om.group(4))))
+
         tot = len(base_horses) if base_horses else tot_p
-        if base_horses:
-            for wk_o, uma, nm_o, od_o in base_horses:
-                nm_p, sa, jk, kn, avg_p = past_info.get(uma, (nm_o, "牡3", "", 55.0, 0.0))
-                od_val = real_odds_map.get(uma, od_o)
-                if avg_p > 0:
-                    pos_ratio = (avg_p - 1.0) / max(1.0, float(tot - 1))
-                    st_v = "逃げ" if (avg_p <= 1.8 or pos_ratio <= 0.12) else ("先行" if pos_ratio <= 0.38 else ("差し" if pos_ratio <= 0.72 else "追込"))
-                else:
-                    st_v = "先行" if (od_val > 0 and od_val < 8.0) else ("差し" if uma % 2 == 1 else "追込")
-                nk = f"https://{s}{s}netkeiba.com"
-                rows.append({"開催":k_label,"レース":f"{rnum}R {r_name} ({baba}{dist}m)","レース番号":rnum,"枠番":wk_o,"馬番":uma,"馬名":nm_o,"性齢":sa,"斤量":kn,"騎手":jk,"脚質":st_v,"馬場":baba,"距離":dist,"天候":wt_val,"馬場状態":st_v,"実オッズ":od_val,"単勝オッズ":od_val,"クラス":rcls,"クラス補正":cbon,"更新日時":now.strftime("%Y/%m/%d %H:%M")})
-    if rows:
+        for wk_o, uma, nm_o, od_o in base_horses:
+            nm_p, sa, jk, kn, avg_p = past_info.get(uma, (nm_o, "牡3", "", 55.0, 0.0))
+            od_val = real_odds_map.get(uma, od_o)
+            if avg_p > 0:
+                pos_ratio = (avg_p - 1.0) / max(1.0, float(tot - 1))
+                st_v = "逃げ" if (avg_p <= 1.8 or pos_ratio <= 0.12) else ("先行" if pos_ratio <= 0.38 else ("差し" if pos_ratio <= 0.72 else "追込"))
+            else:
+                st_v = "先行" if (od_val > 0 and od_val < 8.0) else ("差し" if uma % 2 == 1 else "追込")
+            nk = f"https://{s}{s}netkeiba.com"
+            rows.append({"開催":k_label,"レース":f"{rnum}R {r_name} ({baba}{dist}m)","レース番号":rnum,"枠番":wk_o,"馬番":uma,"馬名":nm_o,"性齢":sa,"斤量":kn,"騎手":jk,"脚質":st_v,"馬場":baba,"距離":dist,"天候":wt_val,"馬場状態":st_v,"実オッズ":od_val,"単勝オッズ":od_val,"クラス":rcls,"クラス補正":cbon,"更新日時":now.strftime("%Y/%m/%d %H:%M")})
         df = pd.DataFrame(rows).drop_duplicates(subset=["開催","レース","馬番"]).reset_index(drop=True)
         np.random.seed(int(now.strftime("%Y%m%d")))
         n = len(df)
