@@ -135,62 +135,34 @@ if os.path.exists("target_kaisai.txt"):
         rcls, cbon = ("G1", 6.0) if ("G1" in flat[:1200] or "ジャパン" in r_name) and rnum >= 10 else ("G2", 4.5) if "G2" in flat[:1200] and rnum >= 10 else ("G3", 3.5) if "G3" in flat[:1200] and rnum >= 10 else ("OP", 2.5) if ("オープン" in r_name or "L" in flat[:600]) and rnum >= 9 else ("条件戦", 0.0)
 
         race_horses = []
-        lines = [ln.strip() for ln in html_part.splitlines() if ln.strip()]
-        uma_blocks = []
-        cur_u, cur_lns = 0, []
-        for ln in lines:
-            if re.fullmatch(r"\d{1,2}", ln) and 1 <= int(ln) <= 18 and int(ln) == cur_u + 1:
-                if cur_u > 0:
-                    uma_blocks.append((cur_u, cur_lns))
-                cur_u = int(ln)
-                cur_lns = []
-            elif cur_u > 0:
-                cur_lns.append(ln)
-        if cur_u > 0:
-            uma_blocks.append((cur_u, cur_lns))
-        tot = len(uma_blocks)
-        for uma, ulns in uma_blocks:
-            nm, sa, jk, kn = "", "牡3", "", 55.0
-            cand2 = next(iter(ulns[1:2]), "")
-            if re.fullmatch(r"[ァ-ヶー]{2,14}", cand2):
-                nm = cand2
-            for idx_l, l_txt in enumerate(ulns[:15]):
-                m_sa = re.match(r"^([牡牝セ]\d)", l_txt)
-                if m_sa:
-                    sa = m_sa.group(1)
-                    if idx_l + 1 < len(ulns) and re.fullmatch(r"[▲△◇☆]?[一-龥ァ-ヶー]{2,6}", ulns[idx_l + 1]):
-                        jk = ulns[idx_l + 1]
-                    if idx_l + 2 < len(ulns) and re.fullmatch(r"\d{2}\.\d", ulns[idx_l + 2]):
-                        kn = float(ulns[idx_l + 2])
-            if not nm:
-                cands = [x for x in ulns[:6] if re.fullmatch(r"[ァ-ヶー・]{2,14}", x) and x not in ng_words]
-                nm = cands[0] if cands else f"馬{uma}"
-
+        pat_h = re.finditer(r"(?<!\d)([1-9]|1[0-8])\s+([ァ-ヶー・]{2,14})\s+([ァ-ヶー・]{2,14})(?:B|BL)?\s+([ァ-ヶー・]{2,14})\s*\([^)]+\)\s*(?:美浦|栗東|地方|海外)・[^\s]+\s+[^\s]+\s+\d+kg\([^)]+\)\s+\S+\s+\([^\)]+\)\s+([牡牝セ]\d)\S*\s+([▲△◇☆]?[一-龥ァ-ヶー]{2,6})\s+(\d{2}\.\d)", html_part)
+        m_list = list(pat_h)
+        tot = len(m_list)
+        for idx_m, m in enumerate(m_list):
+            uma = int(m.group(1))
+            nm = m.group(3)
+            sa = m.group(5)
+            jk = m.group(6)
+            kn = float(m.group(7))
+            end_pos = m_list[idx_m + 1].start() if idx_m + 1 < tot else min(len(html_part), m.end() + 1200)
+            seg = html_part[m.end():end_pos]
+            p_runs = re.findall(r"\b\d{2}\.\d\s+(\d{1,2}(?:-\d{1,2}){1,3})\b", seg)
             valid_pos = []
-            for l_txt in ulns:
-                pm = re.search(r"\b\d{2}\.\d\s+(\d{1,2}(?:-\d{1,2}){1,3})\b", l_txt)
-                if pm:
-                    nums = [int(x) for x in pm.group(1).split("-") if 1 <= int(x) <= 18]
-                    if len(nums) >= 2:
-                        valid_pos.append(sum(nums) / len(nums))
+            for pr in p_runs[:4]:
+                nums = [int(x) for x in pr.split("-") if 1 <= int(x) <= 18]
+                if len(nums) >= 2:
+                    valid_pos.append(sum(nums) / len(nums))
             if valid_pos:
-                avg_p = sum(valid_pos[:4]) / len(valid_pos[:4])
+                avg_p = sum(valid_pos) / len(valid_pos)
                 pos_ratio = (avg_p - 1.0) / max(1.0, float(tot - 1))
-                if avg_p <= 1.8 or pos_ratio <= 0.12:
-                    st_v = "逃げ"
-                elif pos_ratio <= 0.38:
-                    st_v = "先行"
-                elif pos_ratio <= 0.72:
-                    st_v = "差し"
-                else:
-                    st_v = "追込"
+                st_v = "逃げ" if (avg_p <= 1.8 or pos_ratio <= 0.12) else ("先行" if pos_ratio <= 0.38 else ("差し" if pos_ratio <= 0.72 else "追込"))
             else:
                 od_tmp = real_odds_map.get(uma, 0.0)
                 st_v = "先行" if (od_tmp > 0 and od_tmp < 8.0) else ("差し" if uma % 2 == 1 else "追込")
             od_val = real_odds_map.get(uma, 0.0)
             wk = jra_waku(tot, uma)
             nk = f"https://{s}{s}netkeiba.com"
-            rows.append({"開催":k_label,"レース":f"{rnum}R {r_name} ({baba}{dist}m)","レース番号":rnum,"枠番":wk,"馬番":uma,"馬名":nm,"性齢":sa,"斤量":kn,"騎手":jk,"脚質":st_v,"馬場":baba,"距離":dist,"天候":wt_val,"馬場状態":st_val,"実オッズ":od_val,"単勝オッズ":od_val,"クラス":rcls,"クラス補正":cbon,"更新日時":now.strftime("%Y/%m/%d %H:%M")})
+            rows.append({"開催":k_label,"レース":f"{rnum}R {r_name} ({baba}{dist}m)","レース番号":rnum,"枠番":wk,"馬番":uma,"馬名":nm,"性齢":sa,"斤量":kn,"騎手":jk,"脚質":st_v,"馬場":baba,"距離":dist,"天候":wt_val,"馬場状態":st_v,"実オッズ":od_val,"単勝オッズ":od_val,"クラス":rcls,"クラス補正":cbon,"更新日時":now.strftime("%Y/%m/%d %H:%M")})
 
     if rows:
         df = pd.DataFrame(rows).drop_duplicates(subset=["開催","レース","馬番"]).reset_index(drop=True)
