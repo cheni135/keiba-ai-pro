@@ -430,13 +430,29 @@ elif "AI検証" in page_mode:
 else:
     import re
     st.markdown("<style>div[class*='st-key-race_'],div[class*='st-key-race_']>div,div[class*='st-key-race_']>div>div,div[class*='st-key-race_'] div[data-testid='stButtonGroup'],div[class*='st-key-race_'] div[data-baseweb='button-group']{width:100% !important;max-width:100% !important;display:block !important;}div.st-key-race_dow_sel div[role='radiogroup']{display:grid !important;grid-template-columns:1fr 1fr !important;width:100% !important;background:#0f172a !important;padding:4px !important;border-radius:8px !important;border:1px solid #334155 !important;gap:6px !important;margin-bottom:6px !important;}div.st-key-race_dow_sel button{width:100% !important;background:transparent !important;color:#94a3b8 !important;border:1px solid transparent !important;border-radius:6px !important;padding:7px 0 !important;font-size:12.5px !important;font-weight:bold !important;justify-content:center !important;}div.st-key-race_dow_sel button:is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive']){background:#0284c7 !important;border-color:#38bdf8 !important;color:#ffffff !important;}div.st-key-race_ks_sel div[role='radiogroup']{display:grid !important;grid-template-columns:1fr 1fr !important;width:100% !important;gap:6px !important;margin-bottom:6px !important;}div.st-key-race_ks_sel button{width:100% !important;background:#1e293b !important;color:#f8fafc !important;border:1px solid #334155 !important;border-left:4px solid #38bdf8 !important;border-radius:7px !important;padding:7px 6px !important;font-size:12.5px !important;font-weight:bold !important;justify-content:center !important;}div.st-key-race_ks_sel button:is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive']){background:#0284c7 !important;border-color:#38bdf8 !important;color:#ffffff !important;}div.st-key-race_no_sel div[role='radiogroup']{display:grid !important;grid-template-columns:repeat(6,1fr) !important;width:100% !important;gap:5px !important;margin-bottom:8px !important;}div.st-key-race_no_sel button{width:100% !important;min-width:0 !important;background:#1e293b !important;color:#cbd5e1 !important;border:1px solid #334155 !important;border-radius:6px !important;padding:7px 0 !important;font-size:12px !important;font-weight:bold !important;justify-content:center !important;}div.st-key-race_no_sel button:is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive']){background:#dc2626 !important;border-color:#f87171 !important;color:#ffffff !important;}</style>", unsafe_allow_html=True)
-    all_k_opts = list(all_df["開催"].unique())
+    all_k_opts = list(all_df["開催"].unique()) if not all_df.empty else []
+    max_day_by_kai = {}
+    for _ks in all_k_opts:
+        _km = re.search(r"(.+?)(\d+)日", str(_ks))
+        if _km:
+            _k_base, _k_d = _km.group(1), int(_km.group(2))
+            if _k_d > max_day_by_kai.get(_k_base, 0):
+                max_day_by_kai[_k_base] = _k_d
     def get_k_dow(ks_s):
-        m = re.search(r"(\d+)日", str(ks_s))
-        return "土曜日" if (m and int(m.group(1)) % 2 == 1) else "日曜日"
+        m = re.search(r"(.+?)(\d+)日", str(ks_s))
+        if not m:
+            return "土曜日"
+        kb, d_num = m.group(1), int(m.group(2))
+        mx_d = max_day_by_kai.get(kb, d_num)
+        if mx_d % 3 == 0 and mx_d >= 3:
+            rem = d_num % 3
+            return "土曜日" if rem == 1 else ("日曜日" if rem == 2 else "月曜日")
+        return "土曜日" if d_num % 2 == 1 else "日曜日"
     def_k = st.session_state.pop("jump_kaisai", None)
-    dow_opts = [d for d in ("土曜日", "日曜日") if any(get_k_dow(k) == d for k in all_k_opts)] or ["日曜日"]
-    def_dow = get_k_dow(def_k) if (def_k and def_k in all_k_opts) else dow_opts.__getitem__(-1)
+    dow_opts = [d for d in ("土曜日", "日曜日", "月曜日") if any(get_k_dow(k) == d for k in all_k_opts)] or ["土曜日", "日曜日"]
+    if len(dow_opts) >= 3:
+        st.markdown("<style>div.st-key-race_dow_sel div[role='radiogroup']{grid-template-columns:1fr 1fr 1fr !important;}</style>", unsafe_allow_html=True)
+    def_dow = get_k_dow(def_k) if (def_k and def_k in all_k_opts) else (dow_opts[-1] if "月曜日" in dow_opts else dow_opts[0])
     if def_k and def_k in all_k_opts:
         st.session_state["race_dow_sel"] = def_dow
     sel_dow = st.segmented_control("曜日", dow_opts, default=def_dow, label_visibility="collapsed", key="race_dow_sel") or def_dow
