@@ -144,7 +144,9 @@ if os.path.exists("target_kaisai.txt"):
             p_runs = re.findall(r"\b\d{2}\.\d\s+(\d{1,2}(?:-\d{1,2}){1,3})\b", seg)
             valid_pos = [sum(int(x) for x in pr.split("-") if 1 <= int(x) <= 18) / len([x for x in pr.split("-") if 1 <= int(x) <= 18]) for pr in p_runs[:4] if len([x for x in pr.split("-") if 1 <= int(x) <= 18]) >= 2]
             avg_p = (sum(valid_pos) / len(valid_pos)) if valid_pos else 0.0
-            past_info[nm_p] = (m.group(2), m.group(3), float(m.group(4)), avg_p)
+            jk_map = {"ルメー":"ルメール","モレイ":"モレイラ","Ｃ．デム":"C.デムーロ","Ｍ．デム":"M.デムーロ","デムー":"デムーロ","プーシ":"プーシャン","マーカ":"マーカンド","レーン":"レーン","ムーア":"ムーア","ビュイ":"ビュイック","スミヨ":"スミヨン","ドイル":"H.ドイル","バルザ":"バルザローナ","キング":"R.キング","シュタ":"シュタルケ","バシュ":"バシュロ","ピーヒ":"ピーヒュレク","フォー":"フォーリー","ムルザ":"ムルザバエフ","マクド":"マクドナルド","パート":"パートン"}
+            jk_full = jk_map.get(m.group(3), m.group(3))
+            past_info[nm_p] = (m.group(2), jk_full, float(m.group(4)), avg_p)
 
         base_horses = []
         if odds_part:
