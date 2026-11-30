@@ -151,8 +151,9 @@ if os.path.exists("target_kaisai.txt"):
         tot = len(uma_blocks)
         for uma, ulns in uma_blocks:
             nm, sa, jk, kn = "", "牡3", "", 55.0
-            if len(ulns) >= 2 and re.fullmatch(r"[ァ-ヶー]{2,14}", ulns[1]):
-                nm = ulns[1]
+            cand2 = next(iter(ulns[1:2]), "")
+            if re.fullmatch(r"[ァ-ヶー]{2,14}", cand2):
+                nm = cand2
             for idx_l, l_txt in enumerate(ulns[:15]):
                 m_sa = re.match(r"^([牡牝セ]\d)", l_txt)
                 if m_sa:
