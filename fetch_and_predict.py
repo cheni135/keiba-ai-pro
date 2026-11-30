@@ -134,7 +134,7 @@ if os.path.exists("target_kaisai.txt"):
         rcls, cbon = ("G1", 6.0) if ("G1" in flat[:1200] or "ジャパン" in r_name) and rnum >= 10 else ("G2", 4.5) if "G2" in flat[:1200] and rnum >= 10 else ("G3", 3.5) if "G3" in flat[:1200] and rnum >= 10 else ("OP", 2.5) if ("オープン" in r_name or "L" in flat[:600]) and rnum >= 9 else ("条件戦", 0.0)
 
         past_info = {}
-        pat_h = re.finditer(r"(?<!\d)([1-9]|1[0-8])\s+\S+\s+([ァ-ヶー・]{2,14})(?:B|BL)?\s+\S+\s*\([^)]+\)\s*(?:美浦|栗東|地方|海外)・[^\s]+.{1,160}?\s+([牡牝セ]\d)\S*\s+([▲△◇☆]?[一-龥ァ-ヶー]{2,6})\s+(\d{2}\.\d)", html_part)
+        pat_h = re.finditer(r"(?<!\d)(?:[1-8]\s+)?([1-9]|1[0-8])\s+\S+\s+([ァ-ヶー・]{2,14})(?:B|BL)?\s+\S+\s*\([^)]+\)\s*(?:美浦|栗東|地方|海外)・[^\s]+.{1,220}?\s+([牡牝セ]\d)\S*\s+([▲△◇☆]?[一-龥ァ-ヶー]{2,6})\s+(\d{2}\.\d)", html_part)
         m_list = list(pat_h)
         tot_p = len(m_list)
         for idx_m, m in enumerate(m_list):
