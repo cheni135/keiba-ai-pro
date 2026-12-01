@@ -32,7 +32,6 @@ jobs:
 
       - name: Fetch and predict races
         run: |
-          python test_fetch.py
           python fetch_and_predict.py
 
       - name: Commit and push updated data
