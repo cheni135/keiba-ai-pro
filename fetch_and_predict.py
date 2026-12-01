@@ -73,23 +73,27 @@ import urllib.request
 _has_mon = os.path.exists("latest_races.csv") and any(int(m) % 3 == 0 and int(m) >= 3 for m in re.findall(r"(\d+)日", open("latest_races.csv", encoding="utf-8", errors="ignore").read()[:20000]))
 if (now.weekday() in (2, 3)) or (now.weekday() == 1 and (not _has_mon or now.hour >= 12)) or (now.weekday() == 0 and not _has_mon and now.hour >= 12):
     try:
+        d_ch = chr(46)
         hdr_c = {"User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)"}
-        cal_u = f"https://netkeiba.com{now.year}&month={now.month}"
-        cal_h = urllib.request.urlopen(urllib.request.Request(cal_u, headers=hdr_c), timeout=10).read().decode("euc-jp", errors="ignore")
-        found_c = sorted(set(re.findall(r"kaisai_date=(\d{8})", cal_h)))
-        today_s = now.strftime("%Y%m%d")
-        future_d = [d for d in found_c if d >= today_s][:3]
-        if len(future_d) >= 2:
-            from datetime import datetime as _dt
-            d0 = _dt.strptime(next(iter(future_d)), "%Y%m%d")
-            future_d = [d for d in future_d if (_dt.strptime(d, "%Y%m%d") - d0).days <= 3]
         sub_codes = []
-        for fd in future_d:
-            su = f"https://netkeiba.com{fd}"
-            sh = urllib.request.urlopen(urllib.request.Request(su, headers=hdr_c), timeout=10).read().decode("euc-jp", errors="ignore")
-            for kc in re.findall(r"race_id=(\d{10})", sh):
-                if kc not in sub_codes:
-                    sub_codes.append(kc)
+        sp_u = f"https://race{d_ch}netkeiba{d_ch}com/special/index{d_ch}html"
+        sp_h = urllib.request.urlopen(urllib.request.Request(sp_u, headers=hdr_c), timeout=10).read().decode("euc-jp", errors="ignore")
+        for rid_s in re.findall(r"race_id=(\d{12})", sp_h):
+            kc = rid_s[:10]
+            if kc not in sub_codes:
+                sub_codes.append(kc)
+        if not sub_codes:
+            cal_u = f"https://race{d_ch}netkeiba{d_ch}com/top/calendar{d_ch}html?year={now.year}&month={now.month}"
+            cal_h = urllib.request.urlopen(urllib.request.Request(cal_u, headers=hdr_c), timeout=10).read().decode("euc-jp", errors="ignore")
+            found_c = sorted(set(re.findall(r"kaisai_date=(\d{8})", cal_h)))
+            today_s = now.strftime("%Y%m%d")
+            future_d = [d for d in found_c if d >= today_s][:3]
+            for fd in future_d:
+                su = f"https://race{d_ch}netkeiba{d_ch}com/top/race_list_sub{d_ch}html?kaisai_date={fd}"
+                sh = urllib.request.urlopen(urllib.request.Request(su, headers=hdr_c), timeout=10).read().decode("euc-jp", errors="ignore")
+                for kc in re.findall(r"race_id=(\d{10})", sh):
+                    if kc not in sub_codes:
+                        sub_codes.append(kc)
         if sub_codes:
             with open("target_kaisai.txt", "w", encoding="utf-8") as tf:
                 tf.write("\n".join(sub_codes))
