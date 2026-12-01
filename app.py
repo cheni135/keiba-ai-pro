@@ -60,8 +60,19 @@ with c_btn2:
 
 if "jump_tab" in st.session_state:
     st.session_state["main_nav"] = st.session_state.pop("jump_tab")
-    if "jump_rn" in st.session_state:
-        st.session_state["jump_rk"] = next(iter(str(st.session_state.pop("jump_rn")).split(" ", 1)))
+    j_ks = st.session_state.pop("jump_ks", "")
+    j_rn = st.session_state.pop("jump_rn", "")
+    if j_ks:
+        st.session_state["jump_k"] = j_ks
+        st.session_state["race_ks_sel"] = j_ks
+        d_m = re.search(r"(\d+)日", str(j_ks))
+        if d_m:
+            dn = int(d_m.group(1))
+            st.session_state["race_dow_sel"] = "月曜日" if dn % 3 == 0 and dn >= 9 else ("土曜日" if dn % 2 == 1 else "日曜日")
+    if j_rn:
+        rk_s = next(iter(str(j_rn).split(" ", 1)))
+        st.session_state["jump_rk"] = rk_s
+        st.session_state["race_no_sel"] = rk_s
 st.markdown("<style>div.st-key-main_nav,div.st-key-main_nav>div,div.st-key-main_nav>div>div,div.st-key-main_nav div[data-testid='stButtonGroup']{width:100% !important;max-width:100% !important;display:block !important;}div.st-key-main_nav div[role='radiogroup']{display:grid !important;grid-template-columns:repeat(6,1fr) !important;width:100% !important;background:transparent !important;padding:0 !important;border:none !important;gap:6px !important;margin:6px 0 10px 0 !important;}div.st-key-main_nav button{width:100% !important;min-width:0 !important;background:#1e293b !important;color:#f8fafc !important;border:1px solid #334155 !important;border-radius:8px !important;padding:9px 2px !important;font-size:12px !important;font-weight:bold !important;white-space:nowrap !important;justify-content:center !important;}div.st-key-main_nav button:nth-of-type(1){grid-column:span 6 !important;border-left:5px solid #38bdf8 !important;}div.st-key-main_nav button:nth-of-type(2){grid-column:span 2 !important;border-left:5px solid #ef4444 !important;}div.st-key-main_nav button:nth-of-type(3){grid-column:span 2 !important;border-left:5px solid #3b82f6 !important;}div.st-key-main_nav button:nth-of-type(4){grid-column:span 2 !important;border-left:5px solid #f59e0b !important;}div.st-key-main_nav button:nth-of-type(5){grid-column:span 3 !important;border-left:5px solid #10b981 !important;}div.st-key-main_nav button:nth-of-type(6){grid-column:span 3 !important;border-left:5px solid #8b5cf6 !important;}div.st-key-main_nav button:nth-of-type(1):is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive'],[data-testid='stBaseButton-segmented_controlActive']){background:#0284c7 !important;border:1px solid #38bdf8 !important;box-shadow:0 0 8px rgba(56,189,248,0.5) !important;}div.st-key-main_nav button:nth-of-type(2):is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive'],[data-testid='stBaseButton-segmented_controlActive']){background:#dc2626 !important;border:1px solid #f87171 !important;box-shadow:0 0 8px rgba(239,68,68,0.5) !important;}div.st-key-main_nav button:nth-of-type(3):is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive'],[data-testid='stBaseButton-segmented_controlActive']){background:#2563eb !important;border:1px solid #60a5fa !important;box-shadow:0 0 8px rgba(59,130,246,0.5) !important;}div.st-key-main_nav button:nth-of-type(4):is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive'],[data-testid='stBaseButton-segmented_controlActive']){background:#d97706 !important;border:1px solid #fbbf24 !important;box-shadow:0 0 8px rgba(245,158,11,0.5) !important;}div.st-key-main_nav button:nth-of-type(5):is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive'],[data-testid='stBaseButton-segmented_controlActive']){background:#059669 !important;border:1px solid #34d399 !important;box-shadow:0 0 8px rgba(16,185,129,0.5) !important;}div.st-key-main_nav button:nth-of-type(6):is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive'],[data-testid='stBaseButton-segmented_controlActive']){background:#7c3aed !important;border:1px solid #a78bfa !important;box-shadow:0 0 8px rgba(139,92,246,0.5) !important;}</style>", unsafe_allow_html=True)
 page_mode = st.segmented_control("メニュー", ["🏠 ホーム", "勝負レース", "出馬表", "買い目", "馬場傾向", "AI検証"], default="🏠 ホーム", label_visibility="collapsed", key="main_nav") or "🏠 ホーム"
 
