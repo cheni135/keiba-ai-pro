@@ -202,7 +202,7 @@ elif "勝負レース" in page_mode:
             for col_d, (idx_d, d_lbl) in zip(dcols, enumerate(avail_days)):
                 with col_d:
                     st_sfx = "_on" if sel_day == d_lbl else "_off"
-                    if st.button(d_lbl, key=f"sr_d_{idx_d}{st_sfx}", use_container_width=True):
+                    if st.button(d_lbl, key=f"sr_d_{idx_d}_{id(col_d)}{st_sfx}", use_container_width=True):
                         st.session_state["sr_sel_day"] = d_lbl
                         st.rerun()
     sr_cat = st.segmented_control("種別選択", ["🔥 勝負レース", "🏆 お宝中穴", "🎯 高配当狙い"], default="🔥 勝負レース", label_visibility="collapsed", key="sr_cat_sel") or "🔥 勝負レース"
