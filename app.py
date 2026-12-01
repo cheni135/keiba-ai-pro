@@ -197,9 +197,8 @@ elif "勝負レース" in page_mode:
             st.session_state["sr_sel_day"] = avail_days[0]
         sel_day = st.session_state["sr_sel_day"]
         st.markdown("<style>div[class*='st-key-sr_d_'] button{background:#0f172a !important;color:#cbd5e1 !important;border:1px solid #1e293b !important;border-radius:8px !important;font-weight:700 !important;padding:6px 0 !important;} div[class*='st-key-sr_d_'][class*='_on'] button{background:linear-gradient(135deg,#0284c7,#2563eb) !important;color:#ffffff !important;border:1px solid #38bdf8 !important;}</style>", unsafe_allow_html=True)
-        dcols = st.columns(len(avail_days), gap="small")
-        for idx_d, d_lbl in enumerate(avail_days):
-            with dcols[idx_d]:
+        dcols = st.columns(len(avail_days), gap="small")        for col_d, (idx_d, d_lbl) in zip(dcols, enumerate(avail_days)):
+            with col_d:
                 st_sfx = "_on" if sel_day == d_lbl else "_off"
                 if st.button(d_lbl, key=f"sr_d_{idx_d}{st_sfx}", use_container_width=True):
                     st.session_state["sr_sel_day"] = d_lbl
