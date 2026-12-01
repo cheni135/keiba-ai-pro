@@ -92,7 +92,7 @@ if "ホーム" in page_mode:
     cur_df = cur_df[cur_df["開催"].isin(recent_ks)] if recent_ks else cur_df
     mains = cur_df[cur_df.apply(lambda x: int(x.get("レース番号", 0)) >= 11 and any(k in str(x.get("クラス", "")) + str(x.get("レース", "")) for k in ("G1", "G2", "G3", "GI", "GII", "GIII", "(L)", "オープン", "OP")), axis=1)]
     if not mains.empty:
-        mains = mains.assign(_m_lbl=mains.apply(lambda x: str(x.get("レース", "")).split("R ", 1)[-1].split(" ("), axis=1))
+        mains = mains.assign(_m_lbl=mains.apply(lambda x: next(iter(str(x.get("レース", "")).split("R ", 1)[-1].split(" (", 1))), axis=1))
         m_opts = list(dict.fromkeys(mains["_m_lbl"]))
         if "hm_sel_m" not in st.session_state or st.session_state["hm_sel_m"] not in m_opts:
             st.session_state["hm_sel_m"] = next(iter(m_opts))
