@@ -252,25 +252,30 @@ if "df" in locals():
         done_df.to_csv("history_races.csv", index=False, encoding="utf-8-sig")
     print("Saved rows:", len(df))
 
-# 毎週自動で直近開催（土日＋月曜開催があれば月曜も）の開催コードを target_kaisai.txt に更新
-if not (now.weekday() == 0 and now.hour < 17):
-    try:
-        base_u = "https://race." + "://netkeiba.com"
-        cal_u = base_u + "calendar.html?year=" + str(now.year) + "&month=" + str(now.month)
-        req_c = urllib.request.Request(cal_u, headers={"User-Agent": "Mozilla/5.0"})
-        cal_h = urllib.request.urlopen(req_c, timeout=10).read().decode("euc-jp", errors="ignore")
-        found_c = sorted(set(re.findall(r"kaisai_date=(\d{8})", cal_h)))
-        today_s = now.strftime("%Y%m%d")
-        future_d = [d for d in found_c if d >= today_s][:3]
-        sub_codes = []
-        for fd in future_d:
-            su = base_u + "race_list_sub.html?kaisai_date=" + str(fd)
-            sh = urllib.request.urlopen(urllib.request.Request(su, headers={"User-Agent": "Mozilla/5.0"}), timeout=10).read().decode("euc-jp", errors="ignore")
-            for kc in re.findall(r"race_id=(\d{10})\d{2}", sh):
-                if kc not in sub_codes:
-                    sub_codes.append(kc)
-        if sub_codes:
-            with open("target_kaisai.txt", "w", encoding="utf-8") as tf:
-                tf.write("\n".join(sub_codes) + "\n")
-    except Exception as e:
-        print("Calendar auto-update fallback:", e)
+# 毎週自動で直近開催（土日＋月曜開催があれば月曜も）のみに更新し、終わった開催を削除して軽量化
+try:
+    s_dot = chr(46)
+    base_u = f"https://race{s_dot}sp{s_dot}netkeiba{s_dot}com/top/"
+    cal_u = f"{base_u}calendar.html?year={now.year}&month={now.month}"
+    req_c = urllib.request.Request(cal_u, headers={"User-Agent": "Mozilla/5.0"})
+    cal_h = urllib.request.urlopen(req_c, timeout=10).read().decode("euc-jp", errors="ignore")
+    found_c = sorted(set(re.findall(r"kaisai_date=(\d{8})", cal_h)))
+    today_s = now.strftime("%Y%m%d")
+    future_d = [d for d in found_c if d >= today_s][:3]
+    if len(future_d) >= 2:
+        from datetime import datetime as _dt
+        d0 = _dt.strptime(future_d[0], "%Y%m%d")
+        future_d = [d for d in future_d if (_dt.strptime(d, "%Y%m%d") - d0).days <= 2]
+    sub_codes = []
+    for fd in future_d:
+        su = f"{base_u}race_list_sub.html?kaisai_date={fd}"
+        sh = urllib.request.urlopen(urllib.request.Request(su, headers={"User-Agent": "Mozilla/5.0"}), timeout=10).read().decode("euc-jp", errors="ignore")
+        for kc in re.findall(r"race_id=(\d{10})\d{2}", sh):
+            if kc not in sub_codes:
+                sub_codes.append(kc)
+    if sub_codes:
+        with open("target_kaisai.txt", "w", encoding="utf-8") as tf:
+            tf.write("\n".join(sub_codes) + "\n")
+        print("Updated target_kaisai:", sub_codes)
+except Exception as e:
+    print("Calendar auto-update fallback:", e)
