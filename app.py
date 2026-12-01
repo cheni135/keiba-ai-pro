@@ -88,12 +88,7 @@ if "ホーム" in page_mode:
     import re
     st.markdown("#### 注目メイン・重賞 最新オッズ")
     cur_df = pd.read_csv("latest_races.csv") if os.path.exists("latest_races.csv") else all_df
-    latest_days = set()
-    for _kb, _g in cur_df.groupby(cur_df["開催"].str.replace(r"\d+日$", "", regex=True)):
-        _ds = sorted(set(_g["開催"]), key=lambda s: int(re.search(r"(\d+)日", s).group(1)) if re.search(r"(\d+)日", s) else 0)
-        latest_days.update(_ds[-3:])
-    cur_df = cur_df[cur_df["開催"].isin(latest_days)] if latest_days else cur_df
-    mains = cur_df[cur_df.apply(lambda x: int(x.get("レース番号", 0)) >= 11 and any(k in str(x.get("クラス", "")) + str(x.get("レース", "")) for k in ("G1", "G2", "G3", "GI", "GII", "GIII", "(L)", "オープン", "OP")), axis=1)]
+    mains = cur_df[cur_df.apply(lambda x: int(x.get("レース番号", 0)) >= 11 and any(k in str(x.get("クラス", "")) + str(x.get("レース", "")) for k in ("G1", "G2", "G3", "GI", "GII", "GIII", "(L)", "オープン", "OP")) and not any(old_k in str(x.get("レース", "")) for old_k in ("秋華賞", "カシオペア", "菊花賞", "天皇賞(秋)", "エリザベス", "マイルCS")), axis=1)]
     if not mains.empty:
         mains = mains.assign(_m_lbl=mains.apply(lambda x: next(iter(str(x.get("レース", "")).split("R ", 1)[-1].split(" (", 1))), axis=1))
         m_opts = list(dict.fromkeys(mains["_m_lbl"]))
@@ -144,7 +139,7 @@ if "ホーム" in page_mode:
     if "hm_sel_day" not in st.session_state or st.session_state["hm_sel_day"] not in hm_days:
         st.session_state["hm_sel_day"] = next(iter(hm_days))
     hm_day = st.session_state["hm_sel_day"]
-    st.markdown("<style>div.st-key-hm_day_wrap div[data-testid='stHorizontalBlock']{display:flex !important;flex-direction:row !important;flex-wrap:nowrap !important;gap:6px !important;} div.st-key-hm_day_wrap div[data-testid='stColumn']{flex:1 1 0% !important;min-width:0 !important;width:auto !important;} div[class*='st-key-hm_d_'] button{background:#0f172a !important;color:#cbd5e1 !important;border:1px solid #1e293b !important;border-radius:8px !important;font-weight:700 !important;padding:6px 0 !important;} div[class*='st-key-hm_d_'][class*='_on'] button{background:linear-gradient(135deg,#0284c7,#2563eb) !important;color:#ffffff !important;border:1px solid #38bdf8 !important;} div.st-key-hm_rgrid div[data-testid='stHorizontalBlock']{display:flex !important;flex-direction:row !important;flex-wrap:nowrap !important;gap:6px !important;} div.st-key-hm_rgrid div[data-testid='stColumn']{flex:1 1 0% !important;min-width:0 !important;width:auto !important;} div[class*='st-key-hm_open_'] button{background:#0f172a !important;color:#e2e8f0 !important;border:1px solid #1e293b !important;border-radius:8px !important;font-size:11px !important;padding:6px 4px !important;text-align:left !important;} div[class*='st-key-hm_done_'] button{background:#090d16 !important;color:#475569 !important;border:1px solid #111827 !important;opacity:0.55 !important;border-radius:8px !important;font-size:11px !important;padding:6px 4px !important;text-align:left !important;} div[class*='st-key-hm_sr_'] button{background:linear-gradient(135deg,#1e1b0d,#0f172a) !important;color:#fef08a !important;border:1.5px solid #f59e0b !important;box-shadow:0 0 8px rgba(245,158,11,0.3) !important;border-radius:8px !important;font-size:11px !important;font-weight:700 !important;padding:6px 4px !important;text-align:left !important;} div[class*='st-key-hm_srdone_'] button{background:#0c0b07 !important;color:#78716c !important;border:1px solid #78350f !important;opacity:0.55 !important;border-radius:8px !important;font-size:11px !important;padding:6px 4px !important;text-align:left !important;}</style>", unsafe_allow_html=True)
+    st.markdown("<style>div.st-key-hm_day_wrap div[data-testid='stHorizontalBlock']{display:flex !important;flex-direction:row !important;flex-wrap:nowrap !important;gap:6px !important;} div.st-key-hm_day_wrap div[data-testid='stColumn']{flex:1 1 0% !important;min-width:0 !important;width:auto !important;} div[class*='st-key-hm_d_'] button{background:#0f172a !important;color:#cbd5e1 !important;border:1px solid #1e293b !important;border-radius:8px !important;font-weight:700 !important;padding:6px 0 !important;} div[class*='st-key-hm_d_'][class*='_on'] button{background:linear-gradient(135deg,#0284c7,#2563eb) !important;color:#ffffff !important;border:1px solid #38bdf8 !important;} div.st-key-hm_rgrid div[data-testid='stHorizontalBlock']{display:flex !important;flex-direction:row !important;flex-wrap:nowrap !important;gap:6px !important;} div.st-key-hm_rgrid div[data-testid='stColumn']{flex:1 1 0% !important;min-width:0 !important;width:auto !important;} div[class*='st-key-hm_open_'] button{background:#0f172a !important;color:#e2e8f0 !important;border:1px solid #1e293b !important;border-radius:8px !important;font-size:11px !important;padding:6px 4px !important;text-align:left !important;} div[class*='st-key-hm_done_'] button{background:#090d16 !important;color:#64748b !important;border:1px solid #111827 !important;opacity:0.65 !important;border-radius:8px !important;font-size:11px !important;padding:6px 4px !important;text-align:left !important;} div[class*='st-key-hm_sr_'] button{background:linear-gradient(135deg,#1e1b0d,#0f172a) !important;color:#fef08a !important;border:2px solid #f59e0b !important;box-shadow:0 0 8px rgba(245,158,11,0.35) !important;border-radius:8px !important;font-size:11px !important;font-weight:700 !important;padding:6px 4px !important;text-align:left !important;} div[class*='st-key-hm_srdone_'] button{background:#12100a !important;color:#eab308 !important;border:1.5px solid #b45309 !important;opacity:0.78 !important;border-radius:8px !important;font-size:11px !important;font-weight:700 !important;padding:6px 4px !important;text-align:left !important;}</style>", unsafe_allow_html=True)
     with st.container(key="hm_day_wrap"):
         hdcols = st.columns(len(hm_days))
         for col_hd, (idx_hd, hd_lbl) in zip(hdcols, enumerate(hm_days)):
@@ -161,8 +156,8 @@ if "ホーム" in page_mode:
         for col_p, (c_i, pl_nm) in zip(rcols, enumerate(show_pls)):
             with col_p:
                 sub_p = day_hm_df[day_hm_df.get("開催") == pl_nm]
-                s_c = next((str(x.get("馬場状態", "")) for x in sub_p.to_dict("records") if x.get("馬場") == "芝" and str(x.get("馬場状態", "")) != ""), "良")
-                d_c = next((str(x.get("馬場状態", "")) for x in sub_p.to_dict("records") if x.get("馬場") == "ダ" and str(x.get("馬場状態", "")) != ""), "良")
+                s_c = next((str(x.get("馬場状態", "")) for x in sub_p.to_dict("records") if x.get("馬場") == "芝" and str(x.get("馬場状態", "")) in ("良", "稍重", "重", "不良")), "良")
+                d_c = next((str(x.get("馬場状態", "")) for x in sub_p.to_dict("records") if x.get("馬場") == "ダ" and str(x.get("馬場状態", "")) in ("良", "稍重", "重", "不良")), "良")
                 st.markdown(f"<div style='background:#0f172a;border:1px solid #1e293b;border-radius:8px;padding:8px;text-align:center;margin-bottom:6px;'><div style='color:#fff;font-weight:800;font-size:13px;'>{pl_nm}</div><div style='color:#94a3b8;font-size:11px;'>芝:{s_c} / ダ:{d_c}</div></div>", unsafe_allow_html=True)
                 for rno, grp in sub_p.groupby("レース番号", sort=True):
                     r0 = next(iter(grp.to_dict("records")))
@@ -180,7 +175,7 @@ if "ホーム" in page_mode:
                     sr_tag = " 🔥勝負" if is_sr else ""
                     w_cls = (f"hm_srdone_{c_i}_{rno}" if is_done else f"hm_sr_{c_i}_{rno}") if is_sr else (f"hm_done_{c_i}_{rno}" if is_done else f"hm_open_{c_i}_{rno}")
                     with st.container(key=w_cls):
-                        if st.button(f"{int(rno)}R {r_tit} {st_tag}{sr_tag} {r_crs} {len(grp)}頭", key=f"hm_b_{c_i}_{rno}", use_container_width=True):
+                        if st.button(f"{int(rno)}R {r_tit} {st_tag}{sr_tag} {r_crs} {len(grp)}頭 📋", key=f"hm_b_{c_i}_{rno}", use_container_width=True):
                             st.session_state["jump_ks"] = pl_nm
                             st.session_state["jump_rn"] = r_str
                             st.session_state["jump_tab"] = "出馬表"
