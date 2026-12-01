@@ -219,7 +219,7 @@ elif "勝負レース" in page_mode:
                     st.session_state["sr_sel_cat"] = c_lbl
                     st.rerun()
 day_df = all_df_sr[all_df_sr.get("_dow") == sel_day]
-    with st.container(key="sr_list"):
+with st.container(key="sr_list"):
         if "勝負レース" in sr_cat:
             picked = 0
             for idx_g, ((rno, ks, rn), g) in enumerate(day_df.sort_values(["レース番号", "開催"]).groupby(["レース番号", "開催", "レース"], sort=False)):
