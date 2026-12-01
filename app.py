@@ -179,8 +179,8 @@ elif "勝負レース" in page_mode:
     max_day_sr = {}
     for _ks in all_df["開催"].unique():
         _km = re.search(r"(.+?)(\d+)日", str(_ks))
-            if _km and int(_km.group(2)) > max_day_sr.get(_km.group(1), 0):
-                max_day_sr[_km.group(1)] = int(_km.group(2))
+        if _km and int(_km.group(2)) > max_day_sr.get(_km.group(1), 0):
+            max_day_sr[_km.group(1)] = int(_km.group(2))
         def get_dow(ks_str):
             m = re.search(r"(.+?)(\d+)日", str(ks_str))
             if not m:
