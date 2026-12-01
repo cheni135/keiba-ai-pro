@@ -202,11 +202,11 @@ elif "勝負レース" in page_mode:
         for col_d, (idx_d, d_lbl) in zip(dcols, enumerate(avail_days)):
             with col_d:
                 st_sfx = "_on" if sel_day == d_lbl else "_off"
-                    if st.button(d_lbl, key=f"sr_d_{idx_d}{st_sfx}", use_container_width=True):
-                        st.session_state["sr_sel_day"] = d_lbl
-                        st.rerun()
-        sr_cat = st.segmented_control("種別選択", ("🔥 勝負レース", "🏆 お宝中穴", "🎯 高配当狙い"), default="🔥 勝負レース", key="sr_cat_sel", label_visibility="collapsed")
-        day_df = all_df_sr[all_df_sr.get("_dow") == sel_day]
+                if st.button(d_lbl, key=f"sr_d_{idx_d}{st_sfx}", use_container_width=True):
+                    st.session_state["sr_sel_day"] = d_lbl
+                    st.rerun()
+    sr_cat = st.segmented_control("種別選択", ("🔥 勝負レース", "🏆 お宝中穴", "🎯 高配当狙い"), default="🔥 勝負レース", key="sr_cat_sel", label_visibility="collapsed")
+    day_df = all_df_sr[all_df_sr.get("_dow") == sel_day]
     with st.container(key="sr_list"):
         if "勝負レース" in sr_cat:
             picked = 0
