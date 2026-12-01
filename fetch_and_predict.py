@@ -119,18 +119,20 @@ def fetch_one_race(args):
     rid = f"{kc}{rno:02d}"
     hdr = {"User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)"}
     html_s, odds_s = "", ""
+    d_c = chr(46)
     try:
-        u1 = f"https://netkeiba.com{rid}"
+        u1 = f"https://race{d_c}netkeiba{d_c}com/race/shutuba_past{d_c}html?race_id={rid}"
         b1 = urllib.request.urlopen(urllib.request.Request(u1, headers=hdr), timeout=10).read()
         html_s = b1.decode("euc-jp", errors="ignore")
     except Exception:
         pass
     try:
-        u2 = f"https://netkeiba.com{rid}&type=1&action=init"
+        u2 = f"https://race{d_c}netkeiba{d_c}com/api/api_get_jra_odds{d_c}html?race_id={rid}&type=1&action=init"
         b2 = urllib.request.urlopen(urllib.request.Request(u2, headers=hdr), timeout=8).read()
         odds_s = b2.decode("utf-8", errors="ignore")
     except Exception:
         pass
+
     return f"{html_s}\n<!-- ODDS_JSON -->\n{odds_s}"
 
 tasks = [(kc, rno) for kc in k_codes for rno in range(1, 13)]
@@ -233,9 +235,9 @@ with ThreadPoolExecutor(max_workers=8) as ex:
                         base_horses.append((int(om.group(1)), u_o, om.group(3), float(om.group(4))))
     if not base_horses:
         reg_nms = []
-        for hm_m in re.finditer(r'horse/\d+[^>]*>([^<]{2,18})</a>', html_part):
-            h_nm = re.sub(r'\s+', '', hm_m.group(1))
-            if h_nm and not re.search(r'[0-9０-９/月日着勝戦]', h_nm) and h_nm not in reg_nms:
+        for hm_m in re.finditer(r'([ァ-ヶーヴ]{2,12})\s+[牡牝セ][2-9]', html_part):
+            h_nm = hm_m.group(1)
+            if h_nm not in reg_nms and not any(ng in h_nm for ng in ("ステークス", "カップ", "賞", "記念", "特別", "新馬", "未勝利", "クラス")):
                 reg_nms.append(h_nm)
         for idx_reg, reg_nm in enumerate(reg_nms, 1):
             base_horses.append((0, idx_reg, reg_nm, 0.0))
