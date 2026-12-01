@@ -59,6 +59,7 @@ with c_btn2:
     st.link_button("⚡ 最新オッズ高速更新 (約15秒)", "shortcuts://run-shortcut?name=KeibaOddsFast", use_container_width=True)
 
 if "jump_tab" in st.session_state:
+    import re
     st.session_state["main_nav"] = st.session_state.pop("jump_tab")
     j_ks = st.session_state.pop("jump_ks", "")
     j_rn = st.session_state.pop("jump_rn", "")
