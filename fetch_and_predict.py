@@ -264,7 +264,7 @@ try:
     future_d = [d for d in found_c if d >= today_s][:3]
     if len(future_d) >= 2:
         from datetime import datetime as _dt
-        d0 = _dt.strptime(future_d, "%Y%m%d")
+        d0 = _dt.strptime(next(iter(future_d)), "%Y%m%d")
         future_d = [d for d in future_d if (_dt.strptime(d, "%Y%m%d") - d0).days <= 2]
     sub_codes = []
     for fd in future_d:
