@@ -88,12 +88,24 @@ if "ホーム" in page_mode:
     import re
     st.markdown("#### 注目メイン・重賞 最新オッズ")
     cur_df = pd.read_csv("latest_races.csv") if os.path.exists("latest_races.csv") else all_df
+    recent_ks = set(list(dict.fromkeys(cur_df.get("開催", [])))[-6:])
+    cur_df = cur_df[cur_df["開催"].isin(recent_ks)] if recent_ks else cur_df
     mains = cur_df[cur_df.apply(lambda x: int(x.get("レース番号", 0)) >= 11 and any(k in str(x.get("クラス", "")) + str(x.get("レース", "")) for k in ("G1", "G2", "G3", "GI", "GII", "GIII", "(L)", "オープン", "OP")), axis=1)]
-    st.markdown("<style>div.st-key-hm_main_sel button[data-baseweb='tab']{padding:6px 10px !important;font-weight:700 !important;}</style>", unsafe_allow_html=True)
     if not mains.empty:
-        mains = mains.assign(_m_lbl=mains.apply(lambda x: str(x.get("レース", "")).split("R ", 1)[-1].split(" (")[0], axis=1))
+        mains = mains.assign(_m_lbl=mains.apply(lambda x: str(x.get("レース", "")).split("R ", 1)[-1].split(" ("), axis=1))
         m_opts = list(dict.fromkeys(mains["_m_lbl"]))
-        sel_m = st.segmented_control("メイン選択", m_opts, default=next(iter(m_opts)), key="hm_main_sel", label_visibility="collapsed")
+        if "hm_sel_m" not in st.session_state or st.session_state["hm_sel_m"] not in m_opts:
+            st.session_state["hm_sel_m"] = next(iter(m_opts))
+        sel_m = st.session_state["hm_sel_m"]
+        st.markdown("<style>div.st-key-hm_m_wrap div[data-testid='stHorizontalBlock']{display:flex !important;flex-direction:row !important;flex-wrap:wrap !important;gap:6px !important;} div.st-key-hm_m_wrap div[data-testid='stColumn']{flex:1 1 45% !important;min-width:0 !important;} div[class*='st-key-hm_m_'] button{background:#0f172a !important;color:#cbd5e1 !important;border:1px solid #1e293b !important;border-radius:8px !important;font-weight:700 !important;font-size:12px !important;padding:6px 4px !important;} div[class*='st-key-hm_m_'][class*='_on'] button{background:linear-gradient(135deg,#0284c7,#2563eb) !important;color:#ffffff !important;border:1px solid #38bdf8 !important;}</style>", unsafe_allow_html=True)
+        with st.container(key="hm_m_wrap"):
+            mcols = st.columns(min(2, len(m_opts)))
+            for idx_m, m_lbl in enumerate(m_opts):
+                with mcols[idx_m % min(2, len(m_opts))]:
+                    m_sfx = "_on" if sel_m == m_lbl else "_off"
+                    if st.button(m_lbl, key=f"hm_m_{idx_m}{m_sfx}", use_container_width=True):
+                        st.session_state["hm_sel_m"] = m_lbl
+                        st.rerun()
         msub = mains[mains.get("_m_lbl") == sel_m].sort_values("単勝オッズ")
         r_info = next(iter(msub.to_dict("records")))
         orows = ""
@@ -124,7 +136,7 @@ if "ホーム" in page_mode:
     if "hm_sel_day" not in st.session_state or st.session_state["hm_sel_day"] not in hm_days:
         st.session_state["hm_sel_day"] = next(iter(hm_days))
     hm_day = st.session_state["hm_sel_day"]
-    st.markdown("<style>div.st-key-hm_day_wrap div[data-testid='stHorizontalBlock']{display:flex !important;flex-direction:row !important;flex-wrap:nowrap !important;gap:6px !important;} div.st-key-hm_day_wrap div[data-testid='stColumn']{flex:1 1 0% !important;min-width:0 !important;width:auto !important;} div[class*='st-key-hm_d_'] button{background:#0f172a !important;color:#cbd5e1 !important;border:1px solid #1e293b !important;border-radius:8px !important;font-weight:700 !important;padding:6px 0 !important;} div[class*='st-key-hm_d_'][class*='_on'] button{background:linear-gradient(135deg,#0284c7,#2563eb) !important;color:#ffffff !important;border:1px solid #38bdf8 !important;} div[class*='st-key-hm_sr_'] button{border:2px solid #f59e0b !important;box-shadow:0 0 8px rgba(245,158,11,0.35) !important;}</style>", unsafe_allow_html=True)
+    st.markdown("<style>div.st-key-hm_day_wrap div[data-testid='stHorizontalBlock']{display:flex !important;flex-direction:row !important;flex-wrap:nowrap !important;gap:6px !important;} div.st-key-hm_day_wrap div[data-testid='stColumn']{flex:1 1 0% !important;min-width:0 !important;width:auto !important;} div[class*='st-key-hm_d_'] button{background:#0f172a !important;color:#cbd5e1 !important;border:1px solid #1e293b !important;border-radius:8px !important;font-weight:700 !important;padding:6px 0 !important;} div[class*='st-key-hm_d_'][class*='_on'] button{background:linear-gradient(135deg,#0284c7,#2563eb) !important;color:#ffffff !important;border:1px solid #38bdf8 !important;} div.st-key-hm_rgrid div[data-testid='stHorizontalBlock']{display:flex !important;flex-direction:row !important;flex-wrap:nowrap !important;gap:6px !important;} div.st-key-hm_rgrid div[data-testid='stColumn']{flex:1 1 0% !important;min-width:0 !important;width:auto !important;} div[class*='st-key-hm_done_'] button{background:#0f172a !important;color:#e2e8f0 !important;border:1px solid #1e293b !important;border-radius:8px !important;font-size:11px !important;padding:6px 4px !important;text-align:left !important;} div[class*='st-key-hm_sr_'] button{background:linear-gradient(135deg,#1e1b0d,#0f172a) !important;color:#fef08a !important;border:1.5px solid #f59e0b !important;box-shadow:0 0 8px rgba(245,158,11,0.3) !important;border-radius:8px !important;font-size:11px !important;font-weight:700 !important;padding:6px 4px !important;text-align:left !important;}</style>", unsafe_allow_html=True)
     with st.container(key="hm_day_wrap"):
         hdcols = st.columns(len(hm_days))
         for col_hd, (idx_hd, hd_lbl) in zip(hdcols, enumerate(hm_days)):
@@ -147,10 +159,10 @@ if "ホーム" in page_mode:
                 for rno, grp in sub_p.groupby("レース番号", sort=True):
                     r0 = next(iter(grp.to_dict("records")))
                     r_str = str(r0.get("レース", ""))
-                    r_tit = r_str.split("R ", 1)[-1].split(" (")[0]
+                    r_tit = r_str.split("R ", 1)[-1].split(" (")
                     r_crs = r_str.split("(")[-1].replace(")", "") if "(" in r_str else ""
                     is_done = any(int(float(x.get("実着順", x.get("着順", 0)))) > 0 for x in grp.to_dict("records"))
-                    st_tag = " [確定]" if is_done else ""
+                    st_tag = "[確定]" if is_done else ""
                     sg_h = grp.sort_values("能力スコア", ascending=False)
                     is_sr = False
                     if len(sg_h) >= 2:
@@ -160,7 +172,7 @@ if "ホーム" in page_mode:
                     sr_tag = " 🔥勝負" if is_sr else ""
                     w_cls = f"hm_sr_{c_i}_{rno}" if is_sr else f"hm_done_{c_i}_{rno}"
                     with st.container(key=w_cls):
-                        if st.button(f"{int(rno)}R {r_tit}{st_tag}{sr_tag} {r_crs} {len(grp)}頭", key=f"hm_b_{c_i}_{rno}", use_container_width=True):
+                        if st.button(f"{int(rno)}R {r_tit} {st_tag}{sr_tag} {r_crs} {len(grp)}頭", key=f"hm_b_{c_i}_{rno}", use_container_width=True):
                             st.session_state["jump_ks"] = pl_nm
                             st.session_state["jump_rn"] = r_str
                             st.session_state["jump_tab"] = "出馬表"
