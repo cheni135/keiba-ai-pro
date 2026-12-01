@@ -176,12 +176,26 @@ if "ホーム" in page_mode:
 elif "勝負レース" in page_mode:
     import re
     st.markdown("<style>div.st-key-sr_day_sel,div.st-key-sr_day_sel>div,div.st-key-sr_day_sel div[data-testid='stButtonGroup']{width:100% !important;}div.st-key-sr_day_sel div[role='radiogroup']{display:grid !important;grid-template-columns:1fr 1fr !important;width:100% !important;background:#0f172a !important;padding:4px !important;border-radius:8px !important;border:1px solid #334155 !important;gap:4px !important;margin-bottom:6px !important;}div.st-key-sr_day_sel button{width:100% !important;background:transparent !important;color:#94a3b8 !important;border:1px solid transparent !important;border-radius:6px !important;padding:6px 0 !important;font-size:12px !important;font-weight:bold !important;justify-content:center !important;}div.st-key-sr_day_sel button:is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive']){background:#0284c7 !important;border-color:#38bdf8 !important;color:#ffffff !important;}div.st-key-sr_cat_sel,div.st-key-sr_cat_sel>div,div.st-key-sr_cat_sel div[data-testid='stButtonGroup']{width:100% !important;}div.st-key-sr_cat_sel div[role='radiogroup']{display:grid !important;grid-template-columns:1fr 1fr 1fr !important;width:100% !important;background:#0f172a !important;padding:4px !important;border-radius:8px !important;border:1px solid #334155 !important;gap:4px !important;margin-bottom:8px !important;}div.st-key-sr_cat_sel button{width:100% !important;min-width:0 !important;background:transparent !important;color:#94a3b8 !important;border:1px solid transparent !important;border-radius:6px !important;padding:6px 2px !important;font-size:11px !important;font-weight:bold !important;white-space:nowrap !important;justify-content:center !important;}div.st-key-sr_cat_sel button:is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive']){background:#dc2626 !important;border-color:#f87171 !important;color:#ffffff !important;}div.st-key-sr_list button{width:100% !important;background:#0f172a !important;color:#38bdf8 !important;border:1px solid #334155 !important;border-radius:6px !important;padding:5px 0 !important;font-size:11.5px !important;font-weight:bold !important;margin-bottom:8px !important;}</style>", unsafe_allow_html=True)
-    def get_dow(ks_str):
-        m = re.search(r"(\d+)日", str(ks_str))
-        return "土曜日" if (m and int(m.group(1)) % 2 == 1) else "日曜日"
-    all_df_sr = all_df.assign(_dow=all_df.get("開催", "").apply(get_dow))
-    avail_days = [d for d in ("土曜日", "日曜日") if d in set(all_df_sr.get("_dow", ()))] or ["日曜日"]
-    sel_day = st.segmented_control("曜日選択", avail_days, default=avail_days.__getitem__(-1), label_visibility="collapsed", key="sr_day_sel") or avail_days.__getitem__(-1)
+        max_day_sr = {}
+        for _ks in all_df["開催"].unique():
+            _km = re.search(r"(.+?)(\d+)日", str(_ks))
+            if _km and int(_km.group(2)) > max_day_sr.get(_km.group(1), 0):
+                max_day_sr[_km.group(1)] = int(_km.group(2))
+        def get_dow(ks_str):
+            m = re.search(r"(.+?)(\d+)日", str(ks_str))
+            if not m:
+                return "土曜日"
+            kb, d_num = m.group(1), int(m.group(2))
+            mx_d = max_day_sr.get(kb, d_num)
+            if mx_d % 3 == 0 and mx_d >= 3:
+                rem = d_num % 3
+                return "土曜日" if rem == 1 else ("日曜日" if rem == 2 else "月曜日")
+            return "土曜日" if d_num % 2 == 1 else "日曜日"
+        all_df_sr = all_df.assign(_dow=all_df["開催"].map(get_dow))
+        avail_days = [d for d in ("土曜日", "日曜日", "月曜日") if d in set(all_df_sr["_dow"])] or ["土曜日", "日曜日"]
+        if len(avail_days) >= 3:
+            st.markdown("<style>div.st-key-sr_day_sel button[data-baseweb='tab']{padding:2px 6px !important;font-size:12px !important;}</style>", unsafe_allow_html=True)
+        sel_day = st.segmented_control("曜日選択", avail_days, default=next(iter(avail_days)), key="sr_day_sel", label_visibility="collapsed")
     sr_cat = st.segmented_control("種別選択", ["🔥 勝負レース", "🏆 お宝中穴", "🎯 高配当狙い"], default="🔥 勝負レース", label_visibility="collapsed", key="sr_cat_sel") or "🔥 勝負レース"
     day_df = all_df_sr[all_df_sr.get("_dow") == sel_day].copy()
     with st.container(key="sr_list"):
