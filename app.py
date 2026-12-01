@@ -205,7 +205,7 @@ elif "勝負レース" in page_mode:
                 if st.button(d_lbl, key=f"sr_d_{idx_d}{st_sfx}", use_container_width=True):
                     st.session_state["sr_sel_day"] = d_lbl
                     st.rerun()
-     cat_opts = ("🔥 勝負レース", "🏆 お宝中穴", "🎯 高配当狙い")
+      cat_opts = ("🔥 勝負レース", "🏆 お宝中穴", "🎯 高配当狙い")
      if "sr_sel_cat" not in st.session_state or st.session_state["sr_sel_cat"] not in cat_opts:
          st.session_state["sr_sel_cat"] = "🔥 勝負レース"
      sr_cat = st.session_state["sr_sel_cat"]
