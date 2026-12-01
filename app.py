@@ -181,27 +181,27 @@ elif "勝負レース" in page_mode:
         _km = re.search(r"(.+?)(\d+)日", str(_ks))
         if _km and int(_km.group(2)) > max_day_sr.get(_km.group(1), 0):
             max_day_sr[_km.group(1)] = int(_km.group(2))
-        def get_dow(ks_str):
-            m = re.search(r"(.+?)(\d+)日", str(ks_str))
-            if not m:
-                return "土曜日"
-            kb, d_num = m.group(1), int(m.group(2))
-            mx_d = max_day_sr.get(kb, d_num)
-            if mx_d % 3 == 0 and mx_d >= 3:
-                rem = d_num % 3
-                return "土曜日" if rem == 1 else ("日曜日" if rem == 2 else "月曜日")
-            return "土曜日" if d_num % 2 == 1 else "日曜日"
-        all_df_sr = all_df.assign(_dow=all_df["開催"].map(get_dow))
-        avail_days = [d for d in ("土曜日", "日曜日", "月曜日") if d in set(all_df_sr["_dow"])] or ["土曜日", "日曜日"]
-        if "sr_sel_day" not in st.session_state or st.session_state["sr_sel_day"] not in avail_days:
-            st.session_state["sr_sel_day"] = next(iter(avail_days))
-        sel_day = st.session_state["sr_sel_day"]
-        st.markdown("<style>div.st-key-sr_day_wrap div[data-testid='stHorizontalBlock']{display:flex !important;flex-direction:row !important;flex-wrap:nowrap !important;gap:6px !important;} div.st-key-sr_day_wrap div[data-testid='stColumn']{flex:1 1 0% !important;min-width:0 !important;width:auto !important;} div[class*='st-key-sr_d_'] button{background:#0f172a !important;color:#cbd5e1 !important;border:1px solid #1e293b !important;border-radius:8px !important;font-weight:700 !important;padding:6px 0 !important;} div[class*='st-key-sr_d_'][class*='_on'] button{background:linear-gradient(135deg,#0284c7,#2563eb) !important;color:#ffffff !important;border:1px solid #38bdf8 !important;}</style>", unsafe_allow_html=True)
-        with st.container(key="sr_day_wrap"):
-            dcols = st.columns(len(avail_days))
-            for col_d, (idx_d, d_lbl) in zip(dcols, enumerate(avail_days)):
-                with col_d:
-                    st_sfx = "_on" if sel_day == d_lbl else "_off"
+    def get_dow(ks_str):
+        m = re.search(r"(.+?)(\d+)日", str(ks_str))
+        if not m:
+            return "土曜日"
+        kb, d_num = m.group(1), int(m.group(2))
+        mx_d = max_day_sr.get(kb, d_num)
+        if mx_d % 3 == 0 and mx_d >= 3:
+            rem = d_num % 3
+            return "土曜日" if rem == 1 else ("日曜日" if rem == 2 else "月曜日")
+        return "土曜日" if d_num % 2 == 1 else "日曜日"
+    all_df_sr = all_df.assign(_dow=all_df["開催"].map(get_dow))
+    avail_days = [d for d in ("土曜日", "日曜日", "月曜日") if d in set(all_df_sr["_dow"])] or ["土曜日", "日曜日"]
+    if "sr_sel_day" not in st.session_state or st.session_state["sr_sel_day"] not in avail_days:
+        st.session_state["sr_sel_day"] = next(iter(avail_days))
+    sel_day = st.session_state["sr_sel_day"]
+    st.markdown("<style>div.st-key-sr_day_wrap div[data-testid='stHorizontalBlock']{display:flex !important;flex-direction:row !important;flex-wrap:nowrap !important;gap:6px !important;} div.st-key-sr_day_wrap div[data-testid='stColumn']{flex:1 1 0% !important;min-width:0 !important;width:auto !important;} div[class*='st-key-sr_d_'] button{background:#0f172a !important;color:#cbd5e1 !important;border:1px solid #1e293b !important;border-radius:8px !important;font-weight:700 !important;padding:6px 0 !important;} div[class*='st-key-sr_d_'][class*='_on'] button{background:linear-gradient(135deg,#0284c7,#2563eb) !important;color:#ffffff !important;border:1px solid #38bdf8 !important;}</style>", unsafe_allow_html=True)
+    with st.container(key="sr_day_wrap"):
+        dcols = st.columns(len(avail_days))
+        for col_d, (idx_d, d_lbl) in zip(dcols, enumerate(avail_days)):
+            with col_d:
+                st_sfx = "_on" if sel_day == d_lbl else "_off"
                     if st.button(d_lbl, key=f"sr_d_{idx_d}{st_sfx}", use_container_width=True):
                         st.session_state["sr_sel_day"] = d_lbl
                         st.rerun()
