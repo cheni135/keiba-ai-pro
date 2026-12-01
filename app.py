@@ -205,7 +205,19 @@ elif "勝負レース" in page_mode:
                 if st.button(d_lbl, key=f"sr_d_{idx_d}{st_sfx}", use_container_width=True):
                     st.session_state["sr_sel_day"] = d_lbl
                     st.rerun()
-    sr_cat = st.segmented_control("種別選択", ("🔥 勝負レース", "🏆 お宝中穴", "🎯 高配当狙い"), default="🔥 勝負レース", key="sr_cat_sel", label_visibility="collapsed")
+     cat_opts = ("🔥 勝負レース", "🏆 お宝中穴", "🎯 高配当狙い")
+     if "sr_sel_cat" not in st.session_state or st.session_state["sr_sel_cat"] not in cat_opts:
+         st.session_state["sr_sel_cat"] = "🔥 勝負レース"
+     sr_cat = st.session_state["sr_sel_cat"]
+     st.markdown("<style>div.st-key-sr_cat_wrap div[data-testid='stHorizontalBlock']{display:flex !important;flex-direction:row !important;flex-wrap:nowrap !important;gap:6px !important;} div.st-key-sr_cat_wrap div[data-testid='stColumn']{flex:1 1 0% !important;min-width:0 !important;width:auto !important;} div[class*='st-key-sr_c_'] button{background:#0f172a !important;color:#cbd5e1 !important;border:1px solid #1e293b !important;border-radius:8px !important;font-weight:700 !important;font-size:12px !important;padding:6px 0 !important;} div[class*='st-key-sr_c_'][class*='_on'] button{background:linear-gradient(135deg,#dc2626,#ef4444) !important;color:#ffffff !important;border:1px solid #f87171 !important;}</style>", unsafe_allow_html=True)
+     with st.container(key="sr_cat_wrap"):
+         ccols = st.columns(len(cat_opts))
+         for col_c, (idx_c, c_lbl) in zip(ccols, enumerate(cat_opts)):
+             with col_c:
+                 c_sfx = "_on" if sr_cat == c_lbl else "_off"
+                 if st.button(c_lbl, key=f"sr_c_{idx_c}{c_sfx}", use_container_width=True):
+                     st.session_state["sr_sel_cat"] = c_lbl
+                     st.rerun()
     day_df = all_df_sr[all_df_sr.get("_dow") == sel_day]
     with st.container(key="sr_list"):
         if "勝負レース" in sr_cat:
