@@ -173,94 +173,98 @@ if "ホーム" in page_mode:
         with ecols[idx_e]:
             st.markdown(f"<div style='background:#1e293b;border:1px solid #334155;border-top:3px solid #38bdf8;border-radius:8px;padding:8px 9px;margin-bottom:10px;'><div style='font-size:10.5px;color:#38bdf8;font-weight:bold;margin-bottom:3px;'>{er['開催']} {int(er['レース番号'])}R</div><div style='font-size:12px;font-weight:bold;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'>{int(er['馬番'])} {er['馬名']}</div><div style='font-size:10.5px;color:#cbd5e1;margin-top:3px;'>単勝 <b style='color:#f87171;'>{float(er['単勝オッズ']):.1f}倍</b> / 能力 <b style='color:#4ade80;'>{float(er.get('能力スコア',0)):.1f}点</b></div></div>", unsafe_allow_html=True)
 
-elif "勝負レース" in page_mode:
-    import re
-    st.markdown("<style>div.st-key-sr_day_sel{margin-top:-12px !important;margin-bottom:-8px !important;}</style>", unsafe_allow_html=True)
-    max_day_sr = {}
-    for _ks in all_df["開催"].unique():
-        _km = re.search(r"(.+?)(\d+)日", str(_ks))
-        if _km and int(_km.group(2)) > max_day_sr.get(_km.group(1), 0):
-            max_day_sr[_km.group(1)] = int(_km.group(2))
-    def get_dow(ks_str):
-        m = re.search(r"(.+?)(\d+)日", str(ks_str))
-        if not m:
-            return "土曜日"
-        kb, d_num = m.group(1), int(m.group(2))
-        mx_d = max_day_sr.get(kb, d_num)
-        if mx_d % 3 == 0 and mx_d >= 3:
-            rem = d_num % 3
-            return "土曜日" if rem == 1 else ("日曜日" if rem == 2 else "月曜日")
-        return "土曜日" if d_num % 2 == 1 else "日曜日"
-    all_df_sr = all_df.assign(_dow=all_df["開催"].map(get_dow))
-    avail_days = [d for d in ("土曜日", "日曜日", "月曜日") if d in set(all_df_sr["_dow"])] or ["土曜日", "日曜日"]
-    if "sr_sel_day" not in st.session_state or st.session_state["sr_sel_day"] not in avail_days:
-        st.session_state["sr_sel_day"] = next(iter(avail_days))
-    sel_day = st.session_state["sr_sel_day"]
-    st.markdown("<style>div.st-key-sr_day_wrap div[data-testid='stHorizontalBlock']{display:flex !important;flex-direction:row !important;flex-wrap:nowrap !important;gap:6px !important;} div.st-key-sr_day_wrap div[data-testid='stColumn']{flex:1 1 0% !important;min-width:0 !important;width:auto !important;} div[class*='st-key-sr_d_'] button{background:#0f172a !important;color:#cbd5e1 !important;border:1px solid #1e293b !important;border-radius:8px !important;font-weight:700 !important;padding:6px 0 !important;} div[class*='st-key-sr_d_'][class*='_on'] button{background:linear-gradient(135deg,#0284c7,#2563eb) !important;color:#ffffff !important;border:1px solid #38bdf8 !important;}</style>", unsafe_allow_html=True)
-    with st.container(key="sr_day_wrap"):
-        dcols = st.columns(len(avail_days))
-        for col_d, (idx_d, d_lbl) in zip(dcols, enumerate(avail_days)):
-            with col_d:
-                st_sfx = "_on" if sel_day == d_lbl else "_off"
-                if st.button(d_lbl, key=f"sr_d_{idx_d}{st_sfx}", use_container_width=True):
-                    st.session_state["sr_sel_day"] = d_lbl
-                    st.rerun()
-    cat_opts = ("🔥 勝負レース", "🏆 お宝中穴", "🎯 高配当狙い")
-    if "sr_sel_cat" not in st.session_state or st.session_state["sr_sel_cat"] not in cat_opts:
-        st.session_state["sr_sel_cat"] = "🔥 勝負レース"
-    sr_cat = st.session_state["sr_sel_cat"]
-    st.markdown("<style>div.st-key-sr_cat_wrap div[data-testid='stHorizontalBlock']{display:flex !important;flex-direction:row !important;flex-wrap:nowrap !important;gap:6px !important;} div.st-key-sr_cat_wrap div[data-testid='stColumn']{flex:1 1 0% !important;min-width:0 !important;width:auto !important;} div[class*='st-key-sr_c_'] button{background:#0f172a !important;color:#cbd5e1 !important;border:1px solid #1e293b !important;border-radius:8px !important;font-weight:700 !important;font-size:12px !important;padding:6px 0 !important;} div[class*='st-key-sr_c_'][class*='_on'] button{background:linear-gradient(135deg,#dc2626,#ef4444) !important;color:#ffffff !important;border:1px solid #f87171 !important;}</style>", unsafe_allow_html=True)
-    with st.container(key="sr_cat_wrap"):
-        ccols = st.columns(len(cat_opts))
-        for col_c, (idx_c, c_lbl) in zip(ccols, enumerate(cat_opts)):
-            with col_c:
-                c_sfx = "_on" if sr_cat == c_lbl else "_off"
-                if st.button(c_lbl, key=f"sr_c_{idx_c}{c_sfx}", use_container_width=True):
-                    st.session_state["sr_sel_cat"] = c_lbl
-                    st.rerun()
-day_df = all_df_sr[all_df_sr.get("_dow") == sel_day]
-with st.container(key="sr_list"):
-        if "勝負レース" in sr_cat:
-            picked = 0
-            for idx_g, ((rno, ks, rn), g) in enumerate(day_df.sort_values(["レース番号", "開催"]).groupby(["レース番号", "開催", "レース"], sort=False)):
-                sg = g.sort_values("能力スコア", ascending=False)
-                if len(sg) < 2:
-                    continue
-                t1 = next(iter(sg.to_dict("records")))
-                t2 = sg.head(2).tail(1).squeeze()
-                sc1 = round(float(t1.get("能力スコア", 0)), 1)
-                d12 = round(sc1 - float(t2.get("能力スコア", 0)), 1)
-                od1 = float(t1.get("単勝オッズ", 0))
-                ev1 = round(float(t1.get("期待値スコア", 0)), 1)
-                bg = "👑 AI鉄板・1強軸" if (sc1 >= 70.0 and d12 >= 6.0) else ("🔥 有力軸・好勝負" if (sc1 >= 68.0 and d12 >= 4.0 and ev1 >= 105.0) else "")
-                if bg:
-                    picked += 1
-                    st.markdown(f"<div class='nk-card' style='margin-bottom:3px;'><div><b>{ks} {rn}</b> <span style='color:#fbbf24;font-weight:bold;'>{bg}</span><br><span style='font-size:12.5px;'>◎{int(t1['馬番'])}{t1['馬名']}（能力{sc1}点 / 2位差+{d12} / 単勝{od1}倍 / 期待値{ev1}%）</span></div></div>", unsafe_allow_html=True)
-                    if st.button("📋 出馬表・AI分析を開く", key=f"jmp_{idx_g}_{ks}_{rno}", use_container_width=True):
-                        st.session_state["jump_page"] = "出馬表"
-                        st.session_state["jump_kaisai"] = ks
-                        st.session_state["jump_rkey"] = f"{int(rno)}R"
+    elif "勝負レース" in page_mode:
+        import re
+        st.markdown("<style>div.st-key-sr_day_sel{margin-top:-12px !important;margin-bottom:-8px !important;}</style>", unsafe_allow_html=True)
+        max_day_sr = {}
+        for _ks in all_df["開催"].unique():
+            _km = re.search(r"(.+?)(\d+)日", str(_ks))
+            if _km and int(_km.group(2)) > max_day_sr.get(_km.group(1), 0):
+                max_day_sr[_km.group(1)] = int(_km.group(2))
+        def get_dow(ks_str):
+            m = re.search(r"(.+?)(\d+)日", str(ks_str))
+            if not m:
+                return "土曜日"
+            kb, d_num = m.group(1), int(m.group(2))
+            mx_d = max_day_sr.get(kb, d_num)
+            if mx_d % 3 == 0 and mx_d >= 3:
+                rem = d_num % 3
+                return "土曜日" if rem == 1 else ("日曜日" if rem == 2 else "月曜日")
+            return "土曜日" if d_num % 2 == 1 else "日曜日"
+        all_df_sr = all_df.assign(_dow=all_df["開催"].map(get_dow))
+        avail_days = [d for d in ("土曜日", "日曜日", "月曜日") if d in set(all_df_sr["_dow"])] or ["土曜日", "日曜日"]
+        if "sr_sel_day" not in st.session_state or st.session_state["sr_sel_day"] not in avail_days:
+            st.session_state["sr_sel_day"] = next(iter(avail_days))
+        sel_day = st.session_state["sr_sel_day"]
+        st.markdown("<style>div.st-key-sr_day_wrap div[data-testid='stHorizontalBlock']{display:flex !important;flex-direction:row !important;flex-wrap:nowrap !important;gap:6px !important;} div.st-key-sr_day_wrap div[data-testid='stColumn']{flex:1 1 0% !important;min-width:0 !important;width:auto !important;} div[class*='st-key-sr_d_'] button{background:#0f172a !important;color:#cbd5e1 !important;border:1px solid #1e293b !important;border-radius:8px !important;font-weight:700 !important;padding:6px 0 !important;} div[class*='st-key-sr_d_'][class*='_on'] button{background:linear-gradient(135deg,#0284c7,#2563eb) !important;color:#ffffff !important;border:1px solid #38bdf8 !important;}</style>", unsafe_allow_html=True)
+        with st.container(key="sr_day_wrap"):
+            dcols = st.columns(len(avail_days))
+            for col_d, (idx_d, d_lbl) in zip(dcols, enumerate(avail_days)):
+                with col_d:
+                    st_sfx = "_on" if sel_day == d_lbl else "_off"
+                    if st.button(d_lbl, key=f"sr_d_{idx_d}{st_sfx}", use_container_width=True):
+                        st.session_state["sr_sel_day"] = d_lbl
                         st.rerun()
-            if picked == 0:
-                st.info(f"{sel_day}は混戦傾向のため、突出した勝負レースはありません。")
-        elif "お宝中穴" in sr_cat:
-            sub_m = day_df.query("期待値スコア >= 115.0 and 4.0 <= 単勝オッズ <= 30.0").sort_values(["レース番号", "期待値スコア"], ascending=[True, False]).head(8)
-            for idx_m, r in enumerate(sub_m.to_dict("records")):
-                st.markdown(f"<div class='nk-card' style='margin-bottom:3px;'><div style='display:flex;align-items:center;'><div class='waku-box w{int(r.get('枠番',1))}'>{int(r['馬番'])}</div><div><div style='font-size:11px;color:#9ca3af;'>{r['開催']} {r['レース']}</div><b style='color:#fff;'>{r['馬名']}</b></div><div class='odds-txt'>{r['単勝オッズ']}倍<br><span class='score-pill'>能力{r['能力スコア']} / 期待値{r['期待値スコア']}%</span></div></div></div>", unsafe_allow_html=True)
-                if st.button("📋 出馬表・AI分析を開く", key=f"jmpm_{idx_m}_{r['開催']}_{int(r['レース番号'])}", use_container_width=True):
-                    st.session_state["jump_page"] = "出馬表"
-                    st.session_state["jump_kaisai"] = r["開催"]
-                    st.session_state["jump_rkey"] = f"{int(r['レース番号'])}R"
-                    st.rerun()
-        else:
-            sub_h = day_df.query("期待値スコア >= 130.0 and 15.0 <= 単勝オッズ <= 80.0").sort_values(["期待値スコア"], ascending=False).head(8)
-            for idx_h, r in enumerate(sub_h.to_dict("records")):
-                st.markdown(f"<div class='nk-card' style='margin-bottom:3px;'><div style='display:flex;align-items:center;'><div class='waku-box w{int(r.get('枠番',1))}'>{int(r['馬番'])}</div><div><div style='font-size:11px;color:#9ca3af;'>{r['開催']} {r['レース']}</div><b style='color:#fff;'>{r['馬名']}</b></div><div class='odds-txt'>{r['単勝オッズ']}倍<br><span class='score-pill'>能力{r['能力スコア']} / 期待値{r['期待値スコア']}%</span></div></div></div>", unsafe_allow_html=True)
-                if st.button("📋 出馬表・AI分析を開く", key=f"jmph_{idx_h}_{r['開催']}_{int(r['レース番号'])}", use_container_width=True):
-                    st.session_state["jump_page"] = "出馬表"
-                    st.session_state["jump_kaisai"] = r["開催"]
-                    st.session_state["jump_rkey"] = f"{int(r['レース番号'])}R"
-                    st.rerun()
+        cat_opts = ("🔥 勝負レース", "🏆 お宝中穴", "🎯 高配当狙い")
+        if "sr_sel_cat" not in st.session_state or st.session_state["sr_sel_cat"] not in cat_opts:
+            st.session_state["sr_sel_cat"] = "🔥 勝負レース"
+        sr_cat = st.session_state["sr_sel_cat"]
+        st.markdown("<style>div.st-key-sr_cat_wrap div[data-testid='stHorizontalBlock']{display:flex !important;flex-direction:row !important;flex-wrap:nowrap !important;gap:6px !important;} div.st-key-sr_cat_wrap div[data-testid='stColumn']{flex:1 1 0% !important;min-width:0 !important;width:auto !important;} div[class*='st-key-sr_c_'] button{background:#0f172a !important;color:#cbd5e1 !important;border:1px solid #1e293b !important;border-radius:8px !important;font-weight:700 !important;font-size:12px !important;padding:6px 0 !important;} div[class*='st-key-sr_c_'][class*='_on'] button{background:linear-gradient(135deg,#dc2626,#ef4444) !important;color:#ffffff !important;border:1px solid #f87171 !important;}</style>", unsafe_allow_html=True)
+        with st.container(key="sr_cat_wrap"):
+            ccols = st.columns(len(cat_opts))
+            for col_c, (idx_c, c_lbl) in zip(ccols, enumerate(cat_opts)):
+                with col_c:
+                    c_sfx = "_on" if sr_cat == c_lbl else "_off"
+                    if st.button(c_lbl, key=f"sr_c_{idx_c}{c_sfx}", use_container_width=True):
+                        st.session_state["sr_sel_cat"] = c_lbl
+                        st.rerun()
+        day_df = all_df_sr[all_df_sr.get("_dow") == sel_day]
+        with st.container(key="sr_list"):
+            if "勝負レース" in sr_cat:
+                picked = 0
+                for idx_g, ((rno, ks, rn), g) in enumerate(day_df.groupby(["レース番号", "開催", "レース"], sort=True)):
+                    sg = g.sort_values("能力スコア", ascending=False)
+                    if len(sg) < 2:
+                        continue
+                    t1 = next(iter(sg.to_dict("records")))
+                    t2 = sg.head(2).tail(1).squeeze()
+                    sc1 = round(float(t1.get("能力スコア", 0)), 1)
+                    d12 = round(sc1 - float(t2.get("能力スコア", 0)), 1)
+                    od1 = float(t1.get("単勝オッズ", 0))
+                    ev1 = round(float(t1.get("期待値スコア", 0)), 1)
+                    bg = "👑 AI鉄板・1強軸" if (sc1 >= 70.0 and d12 >= 5.0 and od1 <= 4.0) else ("🔥 自信の本命軸" if (sc1 >= 67.0 and d12 >= 3.5) else "")
+                    if bg:
+                        picked += 1
+                        st.markdown(f"<div class='sr-card'><div style='font-size:13px;font-weight:800;color:#fff;margin-bottom:4px;'>{ks} {rn} <span style='color:#facc15;'>{bg}</span></div><div style='font-size:12px;color:#cbd5e1;'>◎{int(t1['馬番'])}{t1['馬名']}（能力{sc1}点 / 2位差+{d12} / 単勝{od1}倍 / 期待値{ev1}%）</div></div>", unsafe_allow_html=True)
+                        if st.button("📋 出馬表・AI分析を開く", key=f"sr_j1_{ks}_{rno}_{idx_g}", use_container_width=True):
+                            st.session_state["jump_ks"] = ks
+                            st.session_state["jump_rn"] = rn
+                            st.session_state["jump_tab"] = "出馬表"
+                            st.rerun()
+                if picked == 0:
+                    st.info(f"{sel_day}は混戦傾向のため、お宝中穴・高配当狙いもご確認ください。")
+            elif "お宝中穴" in sr_cat:
+                sub_m = day_df.query("期待値スコア >= 115.0 and 5.0 <= 単勝オッズ <= 25.0").sort_values("期待値スコア", ascending=False).head(15)
+                for idx_m, r in enumerate(sub_m.to_dict("records")):
+                    st.markdown(f"<div class='sr-card'><div style='font-size:13px;font-weight:800;color:#fff;margin-bottom:4px;'>{r['開催']} {r['レース']} <span style='color:#38bdf8;'>💎 妙味中穴</span></div><div style='font-size:12px;color:#cbd5e1;'>★{int(r['馬番'])}{r['馬名']}（単勝{r['単勝オッズ']}倍 / 能力{round(float(r['能力スコア']),1)}点 / 期待値{round(float(r['期待値スコア']),1)}%）</div></div>", unsafe_allow_html=True)
+                    if st.button("📋 出馬表・AI分析を開く", key=f"sr_j2_{r['開催']}_{r['レース番号']}_{idx_m}", use_container_width=True):
+                        st.session_state["jump_ks"] = r["開催"]
+                        st.session_state["jump_rn"] = r["レース"]
+                        st.session_state["jump_tab"] = "出馬表"
+                        st.rerun()
+                if len(sub_m) == 0:
+                    st.info(f"{sel_day}に該当する妙味中穴馬はありません。")
+            else:
+                sub_h = day_df.query("期待値スコア >= 130.0 and 単勝オッズ >= 20.0").sort_values("期待値スコア", ascending=False).head(15)
+                for idx_h, r in enumerate(sub_h.to_dict("records")):
+                    st.markdown(f"<div class='sr-card'><div style='font-size:13px;font-weight:800;color:#fff;margin-bottom:4px;'>{r['開催']} {r['レース']} <span style='color:#f472b6;'>🚀 一撃大穴</span></div><div style='font-size:12px;color:#cbd5e1;'>△{int(r['馬番'])}{r['馬名']}（単勝{r['単勝オッズ']}倍 / 能力{round(float(r['能力スコア']),1)}点 / 期待値{round(float(r['期待値スコア']),1)}%）</div></div>", unsafe_allow_html=True)
+                    if st.button("📋 出馬表・AI分析を開く", key=f"sr_j3_{r['開催']}_{r['レース番号']}_{idx_h}", use_container_width=True):
+                        st.session_state["jump_ks"] = r["開催"]
+                        st.session_state["jump_rn"] = r["レース"]
+                        st.session_state["jump_tab"] = "出馬表"
+                        st.rerun()
+                if len(sub_h) == 0:
+                    st.info(f"{sel_day}に該当する一撃大穴馬はありません。")
 
 elif "馬場傾向" in page_mode:
         b_all = pd.read_csv("history_races.csv", encoding="utf-8-sig") if os.path.exists("history_races.csv") else pd.DataFrame()
