@@ -93,7 +93,7 @@ if "ホーム" in page_mode:
         ts_df = cur_df[cur_df["更新日時"].astype(str).str.startswith(latest_ts)]
         if not ts_df.empty:
             cur_df = ts_df
-    mains = cur_df[cur_df.apply(lambda x: str(x.get("開催", "")) != "4回京都7日" and not any(old_k in str(x.get("レース", "")) for old_k in ("秋華賞", "カシオペア")) and any(k in str(x.get("クラス", "")) + str(x.get("レース", "")) for k in ("G1", "G2", "G3", "GI", "GII", "GIII", "JG1", "JG2", "JG3", "J・G", "(L)", "リステッド", "オープン", "OP")), axis=1)]
+    mains = cur_df[cur_df.apply(lambda x: any(k in str(x.get("クラス", "")) + str(x.get("レース", "")) for k in ("G1", "G2", "G3", "GI", "GII", "GIII", "JG1", "JG2", "JG3", "J・G", "(L)", "リステッド", "オープン", "OP")), axis=1)]
     if not mains.empty:
         mains = mains.assign(_m_lbl=mains.apply(lambda x: next(iter(str(x.get("レース", "")).split("R ", 1)[-1].split(" (", 1))), axis=1))
         m_opts = list(dict.fromkeys(mains["_m_lbl"]))
