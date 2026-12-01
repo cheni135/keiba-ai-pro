@@ -187,7 +187,7 @@ if "ホーム" in page_mode:
                     sr_tag = " 🔥勝負" if is_sr else ""
                     w_cls = (f"hm_srdone_{c_i}_{rno}" if is_done else f"hm_sr_{c_i}_{rno}") if is_sr else (f"hm_done_{c_i}_{rno}" if is_done else f"hm_open_{c_i}_{rno}")
                     with st.container(key=w_cls):
-                        if st.button(f"{int(rno)}R {r_tit} {st_tag}{sr_tag}\n{r_crs} {len(grp)}頭 📋", key=f"hm_b_{c_i}_{rno}", use_container_width=True):
+                        if st.button(f"{int(rno)}R {r_tit}{st_tag}{sr_tag}\n{r_crs} {len(grp)}頭", key=f"hm_b_{c_i}_{rno}", use_container_width=True):
                             st.session_state["jump_ks"] = pl_nm
                             st.session_state["jump_rn"] = r_str
                             st.session_state["jump_tab"] = "出馬表"
