@@ -192,7 +192,8 @@ elif "勝負レース" in page_mode:
                 return "土曜日" if rem == 1 else ("日曜日" if rem == 2 else "月曜日")
             return "土曜日" if d_num % 2 == 1 else "日曜日"
         all_df_sr = all_df.assign(_dow=all_df["開催"].map(get_dow))
-        avail_days = [d for d in ("土曜日", "日曜日", "月曜日") if d in set(all_df_sr["_dow"])] or ["土曜日", "日曜日"]        if "sr_sel_day" not in st.session_state or st.session_state["sr_sel_day"] not in avail_days:
+        avail_days = [d for d in ("土曜日", "日曜日", "月曜日") if d in set(all_df_sr["_dow"])] or ["土曜日", "日曜日"]
+        if "sr_sel_day" not in st.session_state or st.session_state["sr_sel_day"] not in avail_days:
             st.session_state["sr_sel_day"] = avail_days[0]
         sel_day = st.session_state["sr_sel_day"]
         st.markdown("<style>div[class*='st-key-sr_d_'] button{background:#0f172a !important;color:#cbd5e1 !important;border:1px solid #1e293b !important;border-radius:8px !important;font-weight:700 !important;padding:6px 0 !important;} div[class*='st-key-sr_d_'][class*='_on'] button{background:linear-gradient(135deg,#0284c7,#2563eb) !important;color:#ffffff !important;border:1px solid #38bdf8 !important;}</style>", unsafe_allow_html=True)
