@@ -85,86 +85,85 @@ def ai_comment(r, avg):
     return f"能力{r.get('能力スコア')}点（平均比 {df_a:+.1f}pt）：" + (" ／ ".join(res) if res else "平均水準のバランス型。")
 
 if "ホーム" in page_mode:
+    import re
     st.markdown("#### 注目メイン・重賞 最新オッズ")
-    mains = all_df[all_df.apply(lambda x: any(k in f"{x.get('レース名','')} {x.get('レース','')}" for k in ("(GI)", "(GII)", "(GIII)", "(G1)", "(G2)", "(G3)", "(L)", "(OP)", "オープン", "JGI", "JGII", "JGIII")) and not any(ng in f"{x.get('レース名','')} {x.get('レース','')}" for ng in ("3勝", "2勝", "1勝", "未勝利", "新馬")), axis=1)].copy()
-    st.markdown("<style>div.st-key-hm_main_sel,div.st-key-hm_main_sel>div,div.st-key-hm_main_sel>div>div,div.st-key-hm_main_sel div[data-testid='stButtonGroup']{width:100% !important;max-width:100% !important;display:block !important;}div.st-key-hm_main_sel div[role='radiogroup']{display:grid !important;grid-template-columns:1fr 1fr !important;width:100% !important;gap:6px !important;margin-bottom:8px !important;}div.st-key-hm_main_sel button{width:100% !important;min-width:0 !important;background:#1e293b !important;color:#f8fafc !important;border:1px solid #334155 !important;border-left:4px solid #0ea5e9 !important;border-radius:8px !important;padding:7px 8px !important;font-size:11px !important;line-height:1.3 !important;white-space:normal !important;text-align:left !important;justify-content:flex-start !important;}div.st-key-hm_main_sel button:is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive']){background:#0284c7 !important;border-color:#38bdf8 !important;color:#ffffff !important;box-shadow:0 0 8px rgba(56,189,248,0.4) !important;}div.st-key-hm_wx_p,div.st-key-hm_wx_p>div,div.st-key-hm_wx_p>div>div,div.st-key-hm_wx_p div[data-testid='stButtonGroup']{width:100% !important;max-width:100% !important;display:block !important;}div.st-key-hm_wx_p div[role='radiogroup']{display:grid !important;grid-template-columns:1fr 1fr !important;width:100% !important;background:#0f172a !important;padding:4px !important;border-radius:8px !important;border:1px solid #334155 !important;gap:4px !important;margin-bottom:6px !important;}div.st-key-hm_wx_p button{width:100% !important;background:transparent !important;color:#94a3b8 !important;border:1px solid transparent !important;border-radius:6px !important;padding:6px 0 !important;font-size:12px !important;font-weight:bold !important;justify-content:center !important;}div.st-key-hm_wx_p button:is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive']){background:#0284c7 !important;border-color:#38bdf8 !important;color:#ffffff !important;}</style>", unsafe_allow_html=True)
+    cur_df = pd.read_csv("latest_races.csv") if os.path.exists("latest_races.csv") else all_df
+    mains = cur_df[cur_df.apply(lambda x: int(x.get("レース番号", 0)) >= 11 and any(k in str(x.get("クラス", "")) + str(x.get("レース", "")) for k in ("G1", "G2", "G3", "GI", "GII", "GIII", "(L)", "オープン", "OP")), axis=1)]
+    st.markdown("<style>div.st-key-hm_main_sel button[data-baseweb='tab']{padding:6px 10px !important;font-weight:700 !important;}</style>", unsafe_allow_html=True)
     if not mains.empty:
-        mains = mains.assign(_m_lbl=mains.apply(lambda x: str(x.get('レース','')).split('R ',1).__getitem__(-1).split(' (').__getitem__(0).replace('(',' ').replace(')',''), axis=1))
-        m_opts = list(dict.fromkeys(mains.get("_m_lbl")))
-        sel_m = st.segmented_control("メイン選択", m_opts, default=next(iter(m_opts), None), label_visibility="collapsed", key="hm_main_sel") or next(iter(m_opts), "")
-        msub = mains[mains.get("_m_lbl") == sel_m].sort_values("単勝オッズ").head(5)
-        r_info = next(iter(msub.to_dict("records")), {})
+        mains = mains.assign(_m_lbl=mains.apply(lambda x: str(x.get("レース", "")).split("R ", 1)[-1].split(" (")[0], axis=1))
+        m_opts = list(dict.fromkeys(mains["_m_lbl"]))
+        sel_m = st.segmented_control("メイン選択", m_opts, default=next(iter(m_opts)), key="hm_main_sel", label_visibility="collapsed")
+        msub = mains[mains.get("_m_lbl") == sel_m].sort_values("単勝オッズ")
+        r_info = next(iter(msub.to_dict("records")))
         orows = ""
-        for idx_p, (_, mr) in enumerate(msub.iterrows(), 1):
+        for idx_p, (_, mr) in enumerate(msub.head(5).iterrows()):
             mk_s = str(mr.get("AI印", mr.get("印", "")))
-            mk_tag = f"<span style='background:#fbbf24;color:#0f172a;font-size:10px;font-weight:bold;padding:1px 5px;border-radius:3px;margin-left:6px;'>AI {mk_s}</span>" if mk_s in ("◎","○","▲","△","☆") else ""
-            orows += f"<div style='display:flex;justify-content:space-between;align-items:center;padding:5px 8px;border-bottom:1px solid #334155;font-size:12px;'><div><span style='color:#94a3b8;margin-right:8px;'>{idx_p}番人気</span><b style='color:#f8fafc;'>{int(mr['馬番'])} {mr['馬名']}</b>{mk_tag}</div><span style='color:#f87171;font-weight:bold;'>{float(mr['単勝オッズ']):.1f}倍</span></div>"
-        st.markdown(f"<div style='background:#1e293b;border:1px solid #334155;border-left:4px solid #0284c7;border-radius:8px;overflow:hidden;margin-bottom:10px;'><div style='background:#0f172a;padding:8px 10px;border-bottom:1px solid #334155;'><div style='font-size:13px;font-weight:bold;color:#f8fafc;'>{r_info.get('開催','')} {int(r_info.get('レース番号',0))}R {r_info.get('レース','').split('R ',1).__getitem__(-1)}</div></div>{orows}</div>", unsafe_allow_html=True)
-    st.markdown("#### 競馬場・馬場情報")
-    wx_places = tuple(dict.fromkeys(p for p in ("東京","京都","中山","阪神","中京","新潟","福島","小倉","札幌","函館") if any(p in str(h) for h in all_df.get("開催", ())))) or ("東京", "京都")
-    w_p = st.segmented_control("天候場", wx_places, default=next(iter(wx_places), "東京"), label_visibility="collapsed", key="hm_wx_p") or next(iter(wx_places), "東京")
-    p_df = all_df[all_df.apply(lambda x: w_p in str(x.get("開催", "")), axis=1)]
-    wt_st = next((str(x.get("天候","")) for x in p_df.to_dict("records") if str(x.get("天候","")) not in ("","nan")), "晴")
-    s_list = [str(x.get("馬場状態","")) for x in p_df.to_dict("records") if "芝" in str(x.get("馬場","")) and str(x.get("馬場状態","")) not in ("","nan")]
-    d_list = [str(x.get("馬場状態","")) for x in p_df.to_dict("records") if "ダ" in str(x.get("馬場","")) and str(x.get("馬場状態","")) not in ("","nan")]
-    s_st = next((v for v in s_list if v != "良"), next(iter(s_list), "良"))
-    d_st = next((v for v in d_list if v != "良"), next(iter(d_list), "良"))
-    r_cnt = len(set(zip(p_df.get("開催", ()), p_df.get("レース番号", ()))))
-    s_cnt = len(set(zip(p_df[p_df.apply(lambda x: "芝" in str(x.get("馬場","")), axis=1)].get("開催", ()), p_df[p_df.apply(lambda x: "芝" in str(x.get("馬場","")), axis=1)].get("レース番号", ()))))
-    d_cnt = max(0, r_cnt - s_cnt)
-    try:
-        hb = pd.read_csv("history_races.csv")
-        if "着順" in all_df.columns:
-            c_hb = all_df[all_df["着順"] > 0]
-            if not c_hb.empty:
-                hb = pd.concat([hb, c_hb], ignore_index=True)
-        hb_p = hb[hb.apply(lambda x: w_p in str(x.get("開催", "")), axis=1)].copy()
-    except Exception:
-        hb_p = pd.DataFrame()
-    def get_bias_txt(surf_k):
-        if hb_p.empty:
-            return "開催前", "開催前"
-        sdf = hb_p[hb_p.apply(lambda x: surf_k in str(x.get("レース", "")) and int(x.get("着順", 99)) in (1, 2, 3), axis=1)]
-        if sdf.empty:
-            return "集計中", "集計中"
-        w_grp = {"内(1-2枠)": 0, "中(3-5枠)": 0, "外(6-8枠)": 0}
-        k_grp = {}
-        for x in sdf.to_dict("records"):
-            wk = int(x.get("枠番", 4))
-            w_grp["内(1-2枠)" if wk <= 2 else ("中(3-5枠)" if wk <= 5 else "外(6-8枠)")] += 1
-            kj = str(x.get("脚質", "")).strip()
-            if kj and kj != "nan":
-                k_grp[kj] = k_grp.get(kj, 0) + 1
-        return max(w_grp, key=w_grp.get), (max(k_grp, key=k_grp.get) if k_grp else "先行")
-    sw_b, sk_b = get_bias_txt("芝")
-    dw_b, dk_b = get_bias_txt("ダ")
-    st.markdown(f"<div style='background:#1e293b;border:1px solid #334155;border-radius:8px;padding:10px 12px;margin-bottom:10px;'><div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;'><span style='font-size:13px;font-weight:bold;color:#f8fafc;'>{w_p}競馬場</span><span style='font-size:11px;color:#94a3b8;'>JRA馬場・気象</span></div><div style='display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;background:#0f172a;padding:7px;border-radius:6px;text-align:center;font-size:11px;margin-bottom:6px;'><div><div style='color:#94a3b8;font-size:10px;'>天候</div><b style='color:#38bdf8;font-size:13px;'>{wt_st}</b></div><div style='border-left:1px solid #1e293b;border-right:1px solid #1e293b;'><div style='color:#94a3b8;font-size:10px;'>芝状態</div><b style='color:#4ade80;font-size:13px;'>{s_st}</b></div><div><div style='color:#94a3b8;font-size:10px;'>ダート状態</div><b style='color:#fbbf24;font-size:13px;'>{d_st}</b></div></div><div style='display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#0f172a;padding:7px;border-radius:6px;font-size:11px;'><div><div style='color:#4ade80;font-weight:bold;margin-bottom:2px;'>芝 トレンド</div><div style='color:#cbd5e1;'>枠：<b style='color:#f8fafc;'>{sw_b}</b> / 脚：<b style='color:#f8fafc;'>{sk_b}</b></div></div><div style='border-left:1px solid #1e293b;padding-left:8px;'><div style='color:#fbbf24;font-weight:bold;margin-bottom:2px;'>ダート トレンド</div><div style='color:#cbd5e1;'>枠：<b style='color:#f8fafc;'>{dw_b}</b> / 脚：<b style='color:#f8fafc;'>{dk_b}</b></div></div></div></div>", unsafe_allow_html=True)
+            mk_tag = f"<span style='background:#ef4444;color:#fff;padding:1px 5px;border-radius:4px;font-size:11px;margin-right:4px;'>{mk_s}</span>" if mk_s and mk_s != "nan" else ""
+            orows += f"<div style='display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #1e293b;font-size:13px;'><span><span style='color:#94a3b8;margin-right:6px;'>{idx_p+1}番人気</span>{mk_tag}<b style='color:#fff;'>{int(mr['馬番'])} {mr['馬名']}</b></span><span style='color:#f87171;font-weight:800;'>{mr['単勝オッズ']}倍</span></div>"
+        st.markdown(f"<div style='background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:12px;margin-bottom:12px;'><div style='color:#38bdf8;font-weight:800;font-size:13px;margin-bottom:8px;'>{r_info['開催']} {r_info['レース']}</div>{orows}</div>", unsafe_allow_html=True)
+
     st.markdown("#### 開催レース一覧")
-    st.markdown("<style>div.st-key-hm_rgrid div[data-testid='stHorizontalBlock']{display:flex !important;flex-direction:row !important;flex-wrap:nowrap !important;gap:6px !important;align-items:flex-start !important;}div.st-key-hm_rgrid div[data-testid='column'],div.st-key-hm_rgrid div[data-testid='stColumn']{flex:1 1 50% !important;width:50% !important;min-width:0 !important;}div.st-key-hm_rgrid div[class*='st-key-hm_done_'] button{width:100% !important;min-width:0 !important;background:#0f172a !important;color:#64748b !important;border:1px solid #1e293b !important;border-left:3px solid #475569 !important;border-radius:6px !important;padding:5px 4px !important;margin-bottom:3px !important;font-size:10px !important;line-height:1.25 !important;text-align:left !important;justify-content:flex-start !important;}div.st-key-hm_rgrid div[class*='st-key-hm_open_'] button{width:100% !important;min-width:0 !important;background:#1e293b !important;color:#f8fafc !important;border:1px solid #334155 !important;border-left:3px solid #0ea5e9 !important;border-radius:6px !important;padding:5px 4px !important;margin-bottom:3px !important;font-size:10px !important;line-height:1.25 !important;text-align:left !important;justify-content:flex-start !important;}</style>", unsafe_allow_html=True)
-    all_pls = list(dict.fromkeys(all_df.get("開催", ())))
-    latest_pls = tuple(dict.fromkeys(next((p for p in reversed(all_pls) if trk in str(p)), None) for trk in ("東京","京都","中山","阪神","中京","新潟","福島","小倉","札幌","函館")))
-    show_pls = [p for p in latest_pls if p] or all_pls
+    max_day_hm = {}
+    for _ks in cur_df["開催"].unique():
+        _km = re.search(r"(.+?)(\d+)日", str(_ks))
+        if _km and int(_km.group(2)) > max_day_hm.get(_km.group(1), 0):
+            max_day_hm[_km.group(1)] = int(_km.group(2))
+    def get_dow_hm(ks_str):
+        m = re.search(r"(.+?)(\d+)日", str(ks_str))
+        if not m:
+            return "土曜日"
+        kb, d_num = m.group(1), int(m.group(2))
+        mx_d = max_day_hm.get(kb, d_num)
+        if mx_d % 3 == 0 and mx_d >= 3:
+            rem = d_num % 3
+            return "土曜日" if rem == 1 else ("日曜日" if rem == 2 else "月曜日")
+        return "土曜日" if d_num % 2 == 1 else "日曜日"
+    cur_df_hm = cur_df.assign(_dow=cur_df["開催"].map(get_dow_hm))
+    hm_days = [d for d in ("土曜日", "日曜日", "月曜日") if d in set(cur_df_hm["_dow"])] or ["土曜日", "日曜日"]
+    if "hm_sel_day" not in st.session_state or st.session_state["hm_sel_day"] not in hm_days:
+        st.session_state["hm_sel_day"] = next(iter(hm_days))
+    hm_day = st.session_state["hm_sel_day"]
+    st.markdown("<style>div.st-key-hm_day_wrap div[data-testid='stHorizontalBlock']{display:flex !important;flex-direction:row !important;flex-wrap:nowrap !important;gap:6px !important;} div.st-key-hm_day_wrap div[data-testid='stColumn']{flex:1 1 0% !important;min-width:0 !important;width:auto !important;} div[class*='st-key-hm_d_'] button{background:#0f172a !important;color:#cbd5e1 !important;border:1px solid #1e293b !important;border-radius:8px !important;font-weight:700 !important;padding:6px 0 !important;} div[class*='st-key-hm_d_'][class*='_on'] button{background:linear-gradient(135deg,#0284c7,#2563eb) !important;color:#ffffff !important;border:1px solid #38bdf8 !important;} div[class*='st-key-hm_sr_'] button{border:2px solid #f59e0b !important;box-shadow:0 0 8px rgba(245,158,11,0.35) !important;}</style>", unsafe_allow_html=True)
+    with st.container(key="hm_day_wrap"):
+        hdcols = st.columns(len(hm_days))
+        for col_hd, (idx_hd, hd_lbl) in zip(hdcols, enumerate(hm_days)):
+            with col_hd:
+                hd_sfx = "_on" if hm_day == hd_lbl else "_off"
+                if st.button(hd_lbl, key=f"hm_d_{idx_hd}{hd_sfx}", use_container_width=True):
+                    st.session_state["hm_sel_day"] = hd_lbl
+                    st.rerun()
+
+    day_hm_df = cur_df_hm[cur_df_hm.get("_dow") == hm_day]
+    show_pls = list(dict.fromkeys(day_hm_df.get("開催", [])))
     with st.container(key="hm_rgrid"):
         rcols = st.columns(max(1, len(show_pls)))
-        for c_i, pl_nm in enumerate(show_pls):
-            with rcols[c_i]:
-                sub_p = all_df[all_df.get("開催") == pl_nm].sort_values("レース番号")
-                s_c = next((str(x.get("馬場状態","")) for x in sub_p.to_dict("records") if "芝" in str(x.get("馬場","")) and str(x.get("馬場状態","")) not in ("","nan")), "良")
-                d_c = next((str(x.get("馬場状態","")) for x in sub_p.to_dict("records") if "ダ" in str(x.get("馬場","")) and str(x.get("馬場状態","")) not in ("","nan")), "良")
-                st.markdown(f"<div style='background:#0f172a;border:1px solid #334155;border-radius:6px;padding:6px 4px;margin-bottom:4px;text-align:center;'><div style='font-size:11px;font-weight:bold;color:#f8fafc;'>{pl_nm}</div><div style='font-size:9.5px;color:#38bdf8;'>芝:{s_c} ／ ダ:{d_c}</div></div>", unsafe_allow_html=True)
+        for col_p, (c_i, pl_nm) in zip(rcols, enumerate(show_pls)):
+            with col_p:
+                sub_p = day_hm_df[day_hm_df.get("開催") == pl_nm]
+                s_c = next((str(x.get("馬場状態", "")) for x in sub_p.to_dict("records") if x.get("馬場") == "芝" and str(x.get("馬場状態", "")) != ""), "良")
+                d_c = next((str(x.get("馬場状態", "")) for x in sub_p.to_dict("records") if x.get("馬場") == "ダ" and str(x.get("馬場状態", "")) != ""), "良")
+                st.markdown(f"<div style='background:#0f172a;border:1px solid #1e293b;border-radius:8px;padding:8px;text-align:center;margin-bottom:6px;'><div style='color:#fff;font-weight:800;font-size:13px;'>{pl_nm}</div><div style='color:#94a3b8;font-size:11px;'>芝:{s_c} / ダ:{d_c}</div></div>", unsafe_allow_html=True)
                 for rno, grp in sub_p.groupby("レース番号", sort=True):
-                    r0 = next(iter(grp.to_dict("records")), {})
+                    r0 = next(iter(grp.to_dict("records")))
                     r_str = str(r0.get("レース", ""))
-                    r_tit = r_str.split("R ", 1).__getitem__(-1).split(" (").__getitem__(0)
-                    r_crs = r_str.split("(").__getitem__(-1).replace(")", "") if "(" in r_str else ""
-                    is_done = any(int(float(x.get("実着順", x.get("着順", 0)) or 0)) > 0 for x in grp.to_dict("records"))
+                    r_tit = r_str.split("R ", 1)[-1].split(" (")[0]
+                    r_crs = r_str.split("(")[-1].replace(")", "") if "(" in r_str else ""
+                    is_done = any(int(float(x.get("実着順", x.get("着順", 0)))) > 0 for x in grp.to_dict("records"))
                     st_tag = " [確定]" if is_done else ""
-                    w_cls = f"hm_done_{c_i}_{int(rno)}" if is_done else f"hm_open_{c_i}_{int(rno)}"
+                    sg_h = grp.sort_values("能力スコア", ascending=False)
+                    is_sr = False
+                    if len(sg_h) >= 2:
+                        sc1_h = float(next(iter(sg_h.to_dict("records"))).get("能力スコア", 0))
+                        sc2_h = float(sg_h.head(2).tail(1).squeeze().get("能力スコア", 0))
+                        is_sr = (sc1_h >= 67.0 and (sc1_h - sc2_h) >= 3.5)
+                    sr_tag = " 🔥勝負" if is_sr else ""
+                    w_cls = f"hm_sr_{c_i}_{rno}" if is_sr else f"hm_done_{c_i}_{rno}"
                     with st.container(key=w_cls):
-                        if st.button(f"{int(rno)}R {r_tit}{st_tag}\n{r_crs} {len(grp)}頭", key=f"hm_go_{pl_nm}_{int(rno)}", use_container_width=True):
-                            st.session_state["jump_page"] = "出馬表"
-                            st.session_state["jump_kaisai"] = pl_nm
-                            st.session_state["jump_rkey"] = f"{int(rno)}R"
+                        if st.button(f"{int(rno)}R {r_tit}{st_tag}{sr_tag} {r_crs} {len(grp)}頭", key=f"hm_b_{c_i}_{rno}", use_container_width=True):
+                            st.session_state["jump_ks"] = pl_nm
+                            st.session_state["jump_rn"] = r_str
+                            st.session_state["jump_tab"] = "出馬表"
                             st.rerun()
     st.markdown("#### 勝ち馬サーチ（AI勝率・能力上位）")
     win_top = all_df[all_df["単勝オッズ"] < 10.0].sort_values(["能力スコア", "期待値スコア"], ascending=[False, False]).head(2)
