@@ -69,20 +69,37 @@ if os.getenv("GITHUB_EVENT_NAME") != "workflow_dispatch" and t_odds > t_sp and (
 
     raise SystemExit(0)
 
-if os.path.exists("sp_raw.txt"):
-    with open("sp_raw.txt", "rb") as f:
-        raw_b = f.read()
-    txt = raw_b.decode("utf-8", errors="ignore")
-if "芝" not in txt and "ダ" not in txt:
-        txt = raw_b.decode("euc-jp", errors="ignore")
-
 k_codes = []
 if os.path.exists("target_kaisai.txt"):
-    with open("target_kaisai.txt", "r", encoding="utf-8") as kf:
-        k_codes = [ln.strip() for ln in kf if re.fullmatch(r'\d{10}', ln.strip())]
+    with open("target_kaisai.txt", "r", encoding="utf-8", errors="ignore") as kf:
+        k_codes = [ln.strip() for ln in kf if ln.strip().isdigit()]
 
-    blocks = txt.split("<!-- RACE_SPLIT -->") if "<!-- RACE_SPLIT -->" in txt else re.split(r'(?=netkeiba LIVE)', txt)
-    valid_blks = [b for b in blocks if len(b.strip()) > 200]
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+
+def fetch_one_race(args):
+    kc, rno = args
+    rid = f"{kc}{rno:02d}"
+    hdr = {"User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)"}
+    html_s, odds_s = "", ""
+    try:
+        u1 = f"https://netkeiba.com{rid}"
+        b1 = urllib.request.urlopen(urllib.request.Request(u1, headers=hdr), timeout=10).read()
+        html_s = b1.decode("euc-jp", errors="ignore")
+    except Exception:
+        pass
+    try:
+        u2 = f"https://netkeiba.com{rid}&type=1&action=init"
+        b2 = urllib.request.urlopen(urllib.request.Request(u2, headers=hdr), timeout=8).read()
+        odds_s = b2.decode("utf-8", errors="ignore")
+    except Exception:
+        pass
+    return f"{html_s}\n<!-- ODDS_JSON -->\n{odds_s}"
+
+tasks = [(kc, rno) for kc in k_codes for rno in range(1, 13)]
+with ThreadPoolExecutor(max_workers=8) as ex:
+    valid_blks = list(ex.map(fetch_one_race, tasks))
+
     for idx_b, blk in enumerate(valid_blks):
         parts = blk.split("<!-- ODDS_JSON -->")
         html_part = parts[0]
