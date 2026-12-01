@@ -141,8 +141,9 @@ with ThreadPoolExecutor(max_workers=8) as ex:
 
     for idx_b, blk in enumerate(valid_blks):
         parts = blk.split("<!-- ODDS_JSON -->")
-        html_part = parts[0]
-        html_part = re.sub(r'<[^>]+>', ' ', html_part)
+        raw_html_p = parts[0]
+        reg_raw_nms = list(dict.fromkeys(re.sub(r'\s+', '', m.group(1)) for m in re.finditer(r'horse/\d+[^>]*>([^<]{2,18})</a>', raw_html_p) if not re.search(r'[0-9０-９/月日着勝戦]', m.group(1))))
+        html_part = re.sub(r'<[^>]+>', ' ', raw_html_p)
         odds_part = parts[1] if len(parts) > 1 else ""
         # オッズAPIのJSONから {馬番(int): 単勝オッズ(float)} の辞書を作成
         real_odds_map = {}
