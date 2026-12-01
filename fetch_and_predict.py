@@ -207,6 +207,7 @@ with ThreadPoolExecutor(max_workers=8) as ex:
             nk = f"https://{s}{s}netkeiba.com"
             rows.append({"開催":k_label,"レース":f"{rnum}R {r_name} ({baba}{dist}m)","レース番号":rnum,"枠番":wk_o,"馬番":uma,"馬名":nm_o,"性齢":sa,"斤量":kn,"騎手":jk,"脚質":st_v,"馬場":baba,"距離":dist,"天候":wt_val,"馬場状態":st_v,"実オッズ":od_val,"単勝オッズ":od_val,"クラス":rcls,"クラス補正":cbon,"更新日時":now.strftime("%Y/%m/%d %H:%M")})
         df = pd.DataFrame(rows).drop_duplicates(subset=["開催","レース","馬番"]).reset_index(drop=True)
+        if df.empty or "実オッズ" not in df.columns: raise SystemExit(0)
         np.random.seed(int(now.strftime("%Y%m%d")))
         n = len(df)
         tjk = {"ルメ":12,"モレイラ":13,"川田":11,"レーン":12,"デムーロ":10,"戸崎":8,"坂井":9,"横山武":8,"武豊":7,"松山":8,"菅原":6,"岩田望":7,"三浦":5,"鮫島":5,"団野":5,"西村":6,"北村友":5,"マーカンド":10}
@@ -244,20 +245,28 @@ with ThreadPoolExecutor(max_workers=8) as ex:
 p_map_r = {'01':'札幌','02':'函館','03':'福島','04':'新潟','05':'東京','06':'中山','07':'中京','08':'京都','09':'阪神','10':'小倉'}
 k_list = [ln.strip() for ln in open("target_kaisai.txt", encoding="utf-8") if ln.strip()] if os.path.exists("target_kaisai.txt") else []
 res_map = {}
-if os.path.exists("result_raw.txt"):
-    r_all = open("result_raw.txt", "rb").read().decode("utf-8", errors="ignore")
-    r_blks = [b for b in r_all.split("<!-- RACE_SPLIT -->") if len(b) > 200]
-    for idx_s, sb in enumerate(r_blks):
-        c_i, r_n = idx_s // 12, (idx_s % 12) + 1
-        if c_i >= len(k_list): continue
-        kc = k_list[c_i]
-        kl = f"{int(kc[6:8])}回{p_map_r.get(kc[4:6],'')}{int(kc[8:10])}日"
-        lns = [ln.strip() for ln in next(iter(sb.split("<!-- ODDS_JSON -->")), "").splitlines() if ln.strip()]
+def fetch_res_one(args):
+    kc, r_n = args
+    kl = f"{int(kc[6:8])}回{p_map_r.get(kc[4:6], '東京')}{int(kc[8:10])}日"
+    u_r = f"https://netkeiba.com{kc}{r_n:02d}"
+    out = {}
+    try:
+        rb = urllib.request.urlopen(urllib.request.Request(u_r, headers={"User-Agent": "Mozilla/5.0"}), timeout=8).read()
+        rt = rb.decode("euc-jp", errors="ignore")
+        rt = re.sub(r"<[^>]+>", "\n", rt)
+        lns = [ln.strip() for ln in rt.splitlines() if ln.strip()]
         for i in range(len(lns) - 3):
-            if lns[i].isdigit() and lns[i+1].isdigit() and lns[i+2].isdigit() and not lns[i+3].isdigit():
+            if lns[i].isdigit() and lns[i+1].isdigit() and lns[i+2].isdigit():
                 rk_v, wk_v, um_v = int(lns[i]), int(lns[i+1]), int(lns[i+2])
                 if 1 <= rk_v <= 18 and 1 <= wk_v <= 8 and 1 <= um_v <= 18:
-                    res_map[(kl, r_n, um_v)] = rk_v
+                    out[(kl, r_n, um_v)] = rk_v
+    except Exception:
+        pass
+    return out
+
+with ThreadPoolExecutor(max_workers=8) as ex_r:
+    for d_part in ex_r.map(fetch_res_one, [(kc, r_n) for kc in k_list for r_n in range(1, 13)]):
+        res_map.update(d_part)
 if "df" in locals():
     df["実着順"] = [res_map.get((str(r["開催"]), int(r["レース番号"]), int(r["馬番"])), 0) for _, r in df.iterrows()]
     df.to_csv("latest_races.csv", index=False, encoding="utf-8-sig")
