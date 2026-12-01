@@ -176,7 +176,7 @@ if "ホーム" in page_mode:
 elif "勝負レース" in page_mode:
     import re
     st.markdown("<style>div.st-key-sr_day_sel{margin-top:-12px !important;margin-bottom:-8px !important;}</style>", unsafe_allow_html=True)
-        max_day_sr = {}
+    max_day_sr = {}
         for _ks in all_df["開催"].unique():
             _km = re.search(r"(.+?)(\d+)日", str(_ks))
             if _km and int(_km.group(2)) > max_day_sr.get(_km.group(1), 0):
