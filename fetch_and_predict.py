@@ -16,58 +16,6 @@ rows = []
 p_map = {"01":"札幌","02":"函館","03":"福島","04":"新潟","05":"東京","06":"中山","07":"中京","08":"京都","09":"阪神","10":"小倉"}
 ng_words = {"データ","タイム","コース","ニュース","コラム","メニュー","ログイン","マイページ","コメント","レースメニュー","結果払戻","オッズ","パドック","調教","血統","掲示板","マイ馬メモ","お気に入り","トップ","一覧","栗東","美浦","厩舎","前走","単勝","人気","出馬表","予想","傾向","データベース"}
 
-import subprocess
-t_odds = int(subprocess.check_output(["git", "log", "-1", "--format=%ct", "odds_raw.txt"]).decode().strip() or 0)
-t_sp = int(subprocess.check_output(["git", "log", "-1", "--format=%ct", "sp_raw.txt"]).decode().strip() or 0)
-if os.getenv("GITHUB_EVENT_NAME") != "workflow_dispatch" and t_odds > t_sp and (t_odds - t_sp) < 120:
-
-
-    raw_o = open("odds_raw.txt", "rb").read()
-    chk_txt = raw_o.decode("utf-8", errors="ignore")
-    if "単勝" not in chk_txt and "単勝" in raw_o.decode("euc-jp", errors="ignore"): chk_txt = raw_o.decode("euc-jp", errors="ignore")
-    df_ex = pd.read_csv("latest_races.csv")
-    k_codes = [ln.strip() for ln in open("target_kaisai.txt", encoding="utf-8") if re.fullmatch(r'\d{10}', ln.strip())] if os.path.exists("target_kaisai.txt") else []
-    p_map_f = {'01':'札幌','02':'函館','03':'福島','04':'新潟','05':'東京','06':'中山','07':'中京','08':'京都','09':'阪神','10':'小倉'}
-    o_blks = [b for b in chk_txt.split("<!-- RACE_SPLIT -->") if len(b.strip()) > 100]
-    for idx_b, blk in enumerate(o_blks):
-        c_idx, rnum = idx_b // 12, (idx_b % 12) + 1
-        if c_idx >= len(k_codes): continue
-        kc = k_codes[c_idx]
-        k_label = f"{int(kc[6:8])}回{p_map_f.get(kc[4:6], '東京')}{int(kc[8:10])}日"
-        o_flat = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', blk))
-        sec = o_flat.split("単勝・複勝", 1)[1] if "単勝・複勝" in o_flat else o_flat
-        for om in re.finditer(r'\b([1-8])\s+([1-9]|1[0-8])\s+[ァ-ヶー・A-Za-z0-9]{2,15}\s+(\d{1,3}\.\d)\b', sec):
-            u_no, o_v = int(om.group(2)), float(om.group(3))
-            if 1.1 <= o_v <= 999.9:
-                    mask = (df_ex["開催"] == k_label) & (df_ex["レース番号"] == rnum) & (df_ex["馬番"] == u_no)
-                    df_ex.loc[mask, ["単勝オッズ", "実オッズ"]] = o_v
-    tjk = {"ルメ":12,"モレイラ":13,"川田":11,"レーン":12,"デムー":10,"戸崎":8,"坂井":9,"横山武":8,"武豊":7,"松山":8,"菅原":6,"岩田望":7,"三浦":5,"鮫島":5,"団野":5,"西村":6,"北村友":5,"マーカンド":10}
-    ro_arr = pd.to_numeric(df_ex["単勝オッズ"], errors="coerce").fillna(25.0).values
-    base_mkt = np.where(ro_arr > 1.0, 86.0 - 11.5 * np.log(np.maximum(ro_arr, 1.1)), 52.0)
-    jk_bonus = df_ex["騎手"].map(lambda x: next((v for k,v in tjk.items() if k in str(x)), 0) + (4 if "▲" in str(x) else (2 if "◇" in str(x) else (1 if "☆" in str(x) else 0)))).values
-    waku_bonus = np.where(df_ex["馬場"]=="芝", (5 - df_ex["枠番"].values)*1.4, (df_ex["枠番"].values - 4)*1.1) + np.where(df_ex["脚質"].isin(["逃げ","先行"]), 3.5, -2.0)
-    b_chk = np.where(df_ex["コース替わり"].fillna("")!="", 6.0, 0.0)
-    df_ex["着順着差指数"] = np.round(np.clip(base_mkt + b_chk + df_ex["不利補正値"].fillna(0.0), 22, 95), 1)
-    df_ex["ラップタイム指数"] = np.round(np.clip(base_mkt*0.85 + 8.0 + df_ex["クラス補正"].fillna(0.0)*0.4, 22, 95), 1)
-    df_ex["厩舎騎手勝負度"] = np.round(np.clip(50.0 + jk_bonus*1.5 + np.where(df_ex["激変サイン"].fillna("")=="初ブリンカー", 6.0, 0.0), 25, 95), 1)
-    df_ex["枠順展開適合"] = np.round(np.clip(50.0 + waku_bonus, 25, 92), 1)
-    df_ex["調教指数"] = np.round(np.clip(base_mkt*0.4 + 32.0, 25, 94), 1)
-    df_ex["能力スコア"] = np.round(np.clip(df_ex["着順着差指数"]*0.35 + df_ex["ラップタイム指数"]*0.22 + df_ex["厩舎騎手勝負度"]*0.16 + df_ex["枠順展開適合"]*0.12 + df_ex["調教指数"]*0.08 + df_ex["血統適性"]*0.07, 24, 94), 1)
-    for _, g in df_ex.groupby(["開催","レース番号"]):
-        ix = g.index.to_numpy()
-        sc = g["能力スコア"].values
-        e = np.exp((sc - np.mean(sc)) / 5.5)
-        w = e / np.sum(e)
-        t3 = np.clip(w*2.6 + 0.03, 0.02, 0.88)
-        od = g["単勝オッズ"].values
-        df_ex.loc[ix, "AI予測勝率"] = np.round(w*100, 1)
-        df_ex.loc[ix, "AI予測3着内率"] = np.round(t3*100, 1)
-        df_ex.loc[ix, "期待値スコア"] = np.round(((w*od*0.65) + (t3*(od*0.25+0.6)*0.35))*100, 1)
-    df_ex["更新日時"] = now.strftime("%Y/%m/%d %H:%M")
-    df_ex.to_csv("latest_races.csv", index=False, encoding="utf-8-sig")
-    print("Fast odds-only update completed via SportsNavi!")
-
-    raise SystemExit(0)
 
 import urllib.request
 _has_mon = os.path.exists("latest_races.csv") and any(int(m) % 3 == 0 and int(m) >= 3 for m in re.findall(r"(\d+)日", open("latest_races.csv", encoding="utf-8", errors="ignore").read()[:20000]))
@@ -126,24 +74,30 @@ def fetch_one_race(args):
         html_s = b1.decode("euc-jp", errors="ignore")
     except Exception:
         pass
+    if "HorseName" not in html_s and "Horse_Name" not in html_s:
+        try:
+            u1b = f"https://race{d_c}netkeiba{d_c}com/race/shutuba{d_c}html?race_id={rid}"
+            b1b = urllib.request.urlopen(urllib.request.Request(u1b, headers=hdr), timeout=10).read()
+            html_s = b1b.decode("euc-jp", errors="ignore")
+        except Exception:
+            pass
     try:
         u2 = f"https://race{d_c}netkeiba{d_c}com/api/api_get_jra_odds{d_c}html?race_id={rid}&type=1&action=init"
         b2 = urllib.request.urlopen(urllib.request.Request(u2, headers=hdr), timeout=8).read()
         odds_s = b2.decode("utf-8", errors="ignore")
     except Exception:
         pass
-
     return f"{html_s}\n<!-- ODDS_JSON -->\n{odds_s}"
 
 tasks = [(kc, rno) for kc in k_codes for rno in range(1, 13)]
 with ThreadPoolExecutor(max_workers=8) as ex:
     valid_blks = list(ex.map(fetch_one_race, tasks))
 
-    for idx_b, blk in enumerate(valid_blks):
-        parts = blk.split("<!-- ODDS_JSON -->")
-        raw_html_p = parts[0]
-        reg_raw_nms = list(dict.fromkeys(re.sub(r'\s+', '', m.group(1) or m.group(2)) for m in re.finditer(r'horse/\d+[^>]*(?:title="([^"]{2,18})"[^>]*>|>\s*([^<]{2,18})\s*</a>)', raw_html_p) if not re.search(r'[0-9０-９/月日着勝戦]', (m.group(1) or m.group(2)))))
-        html_part = re.sub(r'<[^>]+>', ' ', raw_html_p)
+for idx_b, blk in enumerate(valid_blks):
+    parts = blk.split("<!-- ODDS_JSON -->")
+    raw_html_p = parts[0]
+    reg_raw_nms = list(dict.fromkeys(re.sub(r'\s+', '', re.sub(r'<[^>]+>', '', m.group(1))) for m in re.finditer(r'class="Horse_?Name"[^>]*>(.*?)</span>', raw_html_p, flags=re.S) if re.sub(r'\s+', '', re.sub(r'<[^>]+>', '', m.group(1)))))
+    html_part = re.sub(r'<[^>]+>', ' ', raw_html_p)
         odds_part = parts[1] if len(parts) > 1 else ""
         # オッズAPIのJSONから {馬番(int): 単勝オッズ(float)} の辞書を作成
         real_odds_map = {}
