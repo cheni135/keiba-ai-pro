@@ -234,13 +234,8 @@ with ThreadPoolExecutor(max_workers=8) as ex:
                     u_o = int(om.group(2))
                     if not any(x[1] == u_o for x in base_horses):
                         base_horses.append((int(om.group(1)), u_o, om.group(3), float(om.group(4))))
-    if not base_horses:
-        reg_nms = []
-        for hm_m in re.finditer(r'([ァ-ヶーヴ]{2,12})\s+(?:[ァ-ヶーヴ（）()A-Za-z・\s]{0,30})\s*(?:美浦|栗東|地方|海外)[・･][^\s]+', html_part):
-            h_nm = hm_m.group(1)
-            if h_nm not in reg_nms and not any(ng in h_nm for ng in ("ステークス", "カップ", "記念", "特別", "新馬", "未勝利", "クラス", "レース", "データ", "コース", "タイム", "オッズ")):
-                reg_nms.append(h_nm)
-        for idx_reg, reg_nm in enumerate(reg_nms, 1):
+    if not base_horses and reg_raw_nms:
+        for idx_reg, reg_nm in enumerate(reg_raw_nms, 1):
             base_horses.append((0, idx_reg, reg_nm, 0.0))
         tot = len(base_horses) if base_horses else tot_p
         for wk_o, uma, nm_o, od_o in base_horses:
@@ -295,7 +290,8 @@ res_map = {}
 def fetch_res_one(args):
     kc, r_n = args
     kl = f"{int(kc[6:8])}回{p_map_r.get(kc[4:6], '東京')}{int(kc[8:10])}日"
-    u_r = f"https://netkeiba.com{kc}{r_n:02d}"
+    u_r = f"https://race{chr(46)}netkeiba{chr(46)}com/race/result{chr(46)}html?race_id={kc}{r_n:02d}"
+
     out = {}
     try:
         rb = urllib.request.urlopen(urllib.request.Request(u_r, headers={"User-Agent": "Mozilla/5.0"}), timeout=8).read()
