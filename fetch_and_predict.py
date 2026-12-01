@@ -78,7 +78,12 @@ if (now.weekday() in (2, 3)) or (now.weekday() == 1 and (not _has_mon or now.hou
         sub_codes = []
         sp_u = f"https://race{d_ch}netkeiba{d_ch}com/special/index{d_ch}html"
         sp_h = urllib.request.urlopen(urllib.request.Request(sp_u, headers=hdr_c), timeout=10).read().decode("euc-jp", errors="ignore")
-        for rid_s in re.findall(r"race_id=(\d{12})", sp_h):
+        raw_kcs = list(dict.fromkeys(r[:10] for r in re.findall(r"race_id=(\d{12})", sp_h)))
+        by_pl = {}
+        for kc in raw_kcs:
+            by_pl.setdefault(kc[:8], []).append(kc)
+        for p_k, d_list in by_pl.items():
+            sub_codes.extend(sorted(d_list)[:2])
             kc = rid_s[:10]
             if kc not in sub_codes:
                 sub_codes.append(kc)
@@ -226,10 +231,14 @@ with ThreadPoolExecutor(max_workers=8) as ex:
                     u_o = int(om.group(2))
                     if not any(x[1] == u_o for x in base_horses):
                         base_horses.append((int(om.group(1)), u_o, om.group(3), float(om.group(4))))
-        if not base_horses and past_info:
-            for idx_reg, reg_nm in enumerate(past_info.keys(), 1):
-                base_horses.append((0, idx_reg, reg_nm, 0.0))
-
+    if not base_horses:
+        reg_nms = []
+        for hm_m in re.finditer(r'horse/\d+[^>]*>([^<]{2,18})</a>', html_part):
+            h_nm = re.sub(r'\s+', '', hm_m.group(1))
+            if h_nm and not re.search(r'[0-9０-９/月日着勝戦]', h_nm) and h_nm not in reg_nms:
+                reg_nms.append(h_nm)
+        for idx_reg, reg_nm in enumerate(reg_nms, 1):
+            base_horses.append((0, idx_reg, reg_nm, 0.0))
         tot = len(base_horses) if base_horses else tot_p
         for wk_o, uma, nm_o, od_o in base_horses:
             sa, jk, kn, avg_p = past_info.get(nm_o, ("牡3", "", 55.0, 0.0))
