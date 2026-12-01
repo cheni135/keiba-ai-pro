@@ -194,6 +194,9 @@ with ThreadPoolExecutor(max_workers=8) as ex:
                     u_o = int(om.group(2))
                     if not any(x[1] == u_o for x in base_horses):
                         base_horses.append((int(om.group(1)), u_o, om.group(3), float(om.group(4))))
+        if not base_horses and past_info:
+            for idx_reg, reg_nm in enumerate(past_info.keys(), 1):
+                base_horses.append((0, idx_reg, reg_nm, 0.0))
 
         tot = len(base_horses) if base_horses else tot_p
         for wk_o, uma, nm_o, od_o in base_horses:
