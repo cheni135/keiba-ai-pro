@@ -88,7 +88,12 @@ if "ホーム" in page_mode:
     import re
     st.markdown("#### 注目メイン・重賞 最新オッズ")
     cur_df = pd.read_csv("latest_races.csv") if os.path.exists("latest_races.csv") else all_df
-    mains = cur_df[cur_df.apply(lambda x: int(x.get("レース番号", 0)) >= 11 and any(k in str(x.get("クラス", "")) + str(x.get("レース", "")) for k in ("G1", "G2", "G3", "GI", "GII", "GIII", "(L)", "オープン", "OP")) and not any(old_k in str(x.get("レース", "")) for old_k in ("秋華賞", "カシオペア", "菊花賞", "天皇賞(秋)", "エリザベス", "マイルCS")), axis=1)]
+    if "更新日時" in cur_df.columns and not cur_df.empty:
+        latest_ts = str(cur_df["更新日時"].max())[:10]
+        ts_df = cur_df[cur_df["更新日時"].astype(str).str.startswith(latest_ts)]
+        if not ts_df.empty:
+            cur_df = ts_df
+    mains = cur_df[cur_df.apply(lambda x: any(k in str(x.get("クラス", "")) + str(x.get("レース", "")) for k in ("G1", "G2", "G3", "GI", "GII", "GIII", "JG1", "JG2", "JG3", "J・G", "(L)", "リステッド")), axis=1)]
     if not mains.empty:
         mains = mains.assign(_m_lbl=mains.apply(lambda x: next(iter(str(x.get("レース", "")).split("R ", 1)[-1].split(" (", 1))), axis=1))
         m_opts = list(dict.fromkeys(mains["_m_lbl"]))
@@ -139,7 +144,7 @@ if "ホーム" in page_mode:
     if "hm_sel_day" not in st.session_state or st.session_state["hm_sel_day"] not in hm_days:
         st.session_state["hm_sel_day"] = next(iter(hm_days))
     hm_day = st.session_state["hm_sel_day"]
-    st.markdown("<style>div.st-key-hm_day_wrap div[data-testid='stHorizontalBlock']{display:flex !important;flex-direction:row !important;flex-wrap:nowrap !important;gap:6px !important;} div.st-key-hm_day_wrap div[data-testid='stColumn']{flex:1 1 0% !important;min-width:0 !important;width:auto !important;} div[class*='st-key-hm_d_'] button{background:#0f172a !important;color:#cbd5e1 !important;border:1px solid #1e293b !important;border-radius:8px !important;font-weight:700 !important;padding:6px 0 !important;} div[class*='st-key-hm_d_'][class*='_on'] button{background:linear-gradient(135deg,#0284c7,#2563eb) !important;color:#ffffff !important;border:1px solid #38bdf8 !important;} div.st-key-hm_rgrid div[data-testid='stHorizontalBlock']{display:flex !important;flex-direction:row !important;flex-wrap:nowrap !important;gap:6px !important;} div.st-key-hm_rgrid div[data-testid='stColumn']{flex:1 1 0% !important;min-width:0 !important;width:auto !important;} div[class*='st-key-hm_open_'] button{background:#0f172a !important;color:#e2e8f0 !important;border:1px solid #1e293b !important;border-radius:8px !important;font-size:11px !important;padding:6px 4px !important;text-align:left !important;} div[class*='st-key-hm_done_'] button{background:#090d16 !important;color:#64748b !important;border:1px solid #111827 !important;opacity:0.65 !important;border-radius:8px !important;font-size:11px !important;padding:6px 4px !important;text-align:left !important;} div[class*='st-key-hm_sr_'] button{background:linear-gradient(135deg,#1e1b0d,#0f172a) !important;color:#fef08a !important;border:2px solid #f59e0b !important;box-shadow:0 0 8px rgba(245,158,11,0.35) !important;border-radius:8px !important;font-size:11px !important;font-weight:700 !important;padding:6px 4px !important;text-align:left !important;} div[class*='st-key-hm_srdone_'] button{background:#12100a !important;color:#eab308 !important;border:1.5px solid #b45309 !important;opacity:0.78 !important;border-radius:8px !important;font-size:11px !important;font-weight:700 !important;padding:6px 4px !important;text-align:left !important;}</style>", unsafe_allow_html=True)
+    st.markdown("<style>div.st-key-hm_day_wrap div[data-testid='stHorizontalBlock']{display:flex !important;flex-direction:row !important;flex-wrap:nowrap !important;gap:6px !important;} div.st-key-hm_day_wrap div[data-testid='stColumn']{flex:1 1 0% !important;min-width:0 !important;width:auto !important;} div[class*='st-key-hm_d_'] button{background:#0f172a !important;color:#cbd5e1 !important;border:1px solid #1e293b !important;border-radius:8px !important;font-weight:700 !important;padding:6px 0 !important;} div[class*='st-key-hm_d_'][class*='_on'] button{background:linear-gradient(135deg,#0284c7,#2563eb) !important;color:#ffffff !important;border:1px solid #38bdf8 !important;} div.st-key-hm_rgrid div[data-testid='stHorizontalBlock']{display:flex !important;flex-direction:row !important;flex-wrap:nowrap !important;gap:6px !important;align-items:stretch !important;} div.st-key-hm_rgrid div[data-testid='stColumn']{flex:1 1 0% !important;min-width:0 !important;width:auto !important;display:flex !important;flex-direction:column !important;} div[class*='st-key-hm_open_'] button, div[class*='st-key-hm_done_'] button, div[class*='st-key-hm_sr_'] button, div[class*='st-key-hm_srdone_'] button{min-height:54px !important;height:100% !important;border-radius:8px !important;font-size:11px !important;padding:6px !important;text-align:left !important;line-height:1.3 !important;} div[class*='st-key-hm_open_'] button{background:#0f172a !important;color:#e2e8f0 !important;border:1px solid #1e293b !important;} div[class*='st-key-hm_done_'] button{background:#090d16 !important;color:#64748b !important;border:1px solid #111827 !important;opacity:0.65 !important;} div[class*='st-key-hm_sr_'] button{background:linear-gradient(135deg,#1e1b0d,#0f172a) !important;color:#fef08a !important;border:2px solid #f59e0b !important;box-shadow:0 0 8px rgba(245,158,11,0.35) !important;font-weight:700 !important;} div[class*='st-key-hm_srdone_'] button{background:#12100a !important;color:#eab308 !important;border:1.5px solid #b45309 !important;opacity:0.78 !important;font-weight:700 !important;}</style>", unsafe_allow_html=True)
     with st.container(key="hm_day_wrap"):
         hdcols = st.columns(len(hm_days))
         for col_hd, (idx_hd, hd_lbl) in zip(hdcols, enumerate(hm_days)):
@@ -152,14 +157,21 @@ if "ホーム" in page_mode:
     day_hm_df = cur_df_hm[cur_df_hm.get("_dow") == hm_day]
     show_pls = list(dict.fromkeys(day_hm_df.get("開催", [])))
     with st.container(key="hm_rgrid"):
-        rcols = st.columns(max(1, len(show_pls)))
-        for col_p, (c_i, pl_nm) in zip(rcols, enumerate(show_pls)):
-            with col_p:
+        hcols = st.columns(max(1, len(show_pls)))
+        for col_h, pl_nm in zip(hcols, show_pls):
+            with col_h:
                 sub_p = day_hm_df[day_hm_df.get("開催") == pl_nm]
                 s_c = next((str(x.get("馬場状態", "")) for x in sub_p.to_dict("records") if x.get("馬場") == "芝" and str(x.get("馬場状態", "")) in ("良", "稍重", "重", "不良")), "良")
                 d_c = next((str(x.get("馬場状態", "")) for x in sub_p.to_dict("records") if x.get("馬場") == "ダ" and str(x.get("馬場状態", "")) in ("良", "稍重", "重", "不良")), "良")
                 st.markdown(f"<div style='background:#0f172a;border:1px solid #1e293b;border-radius:8px;padding:8px;text-align:center;margin-bottom:6px;'><div style='color:#fff;font-weight:800;font-size:13px;'>{pl_nm}</div><div style='color:#94a3b8;font-size:11px;'>芝:{s_c} / ダ:{d_c}</div></div>", unsafe_allow_html=True)
-                for rno, grp in sub_p.groupby("レース番号", sort=True):
+        all_rnos = sorted(set(int(x) for x in day_hm_df.get("レース番号", [])))
+        for rno in all_rnos:
+            rcols = st.columns(max(1, len(show_pls)))
+            for col_p, (c_i, pl_nm) in zip(rcols, enumerate(show_pls)):
+                with col_p:
+                    grp = day_hm_df[(day_hm_df.get("開催") == pl_nm) & (day_hm_df.get("レース番号") == rno)]
+                    if grp.empty:
+                        continue
                     r0 = next(iter(grp.to_dict("records")))
                     r_str = str(r0.get("レース", ""))
                     r_tit = next(iter(r_str.split("R ", 1)[-1].split(" (", 1)))
@@ -175,7 +187,7 @@ if "ホーム" in page_mode:
                     sr_tag = " 🔥勝負" if is_sr else ""
                     w_cls = (f"hm_srdone_{c_i}_{rno}" if is_done else f"hm_sr_{c_i}_{rno}") if is_sr else (f"hm_done_{c_i}_{rno}" if is_done else f"hm_open_{c_i}_{rno}")
                     with st.container(key=w_cls):
-                        if st.button(f"{int(rno)}R {r_tit} {st_tag}{sr_tag} {r_crs} {len(grp)}頭 📋", key=f"hm_b_{c_i}_{rno}", use_container_width=True):
+                        if st.button(f"{int(rno)}R {r_tit} {st_tag}{sr_tag}\n{r_crs} {len(grp)}頭 📋", key=f"hm_b_{c_i}_{rno}", use_container_width=True):
                             st.session_state["jump_ks"] = pl_nm
                             st.session_state["jump_rn"] = r_str
                             st.session_state["jump_tab"] = "出馬表"
