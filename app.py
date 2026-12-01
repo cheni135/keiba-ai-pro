@@ -193,7 +193,7 @@ elif "勝負レース" in page_mode:
             return "土曜日" if d_num % 2 == 1 else "日曜日"
         all_df_sr = all_df.assign(_dow=all_df["開催"].map(get_dow))
         avail_days = [d for d in ("土曜日", "日曜日", "月曜日") if d in set(all_df_sr["_dow"])] or ["土曜日", "日曜日"]
-    st.markdown("<style>div.st-key-sr_day_sel_v2{width:100% !important;} div.st-key-sr_day_sel_v2 [data-baseweb='button-group']{width:100% !important;display:flex !important;background:#1e293b !important;border-radius:10px !important;padding:3px !important;} div.st-key-sr_day_sel_v2 button[data-baseweb='tab']{flex:1 !important;justify-content:center !important;padding:6px 0 !important;font-size:13px !important;font-weight:700 !important;color:#cbd5e1 !important;border-radius:8px !important;} div.st-key-sr_day_sel_v2 button[aria-selected='true']{background:#ef4444 !important;color:#ffffff !important;}</style>", unsafe_allow_html=True)
+    st.markdown("<style>div.st-key-sr_day_sel_v2, div.st-key-sr_day_sel_v2 > div, div.st-key-sr_day_sel_v2 [data-testid='stButtonGroup']{width:100% !important;display:flex !important;} div.st-key-sr_day_sel_v2 [data-testid='stButtonGroup'] > button{flex:1 !important;width:100% !important;justify-content:center !important;font-weight:700 !important;}</style>", unsafe_allow_html=True)
     sel_day = st.segmented_control("曜日選択", avail_days, default=next(iter(avail_days)), key="sr_day_sel_v2", label_visibility="collapsed")
     sr_cat = st.segmented_control("種別選択", ["🔥 勝負レース", "🏆 お宝中穴", "🎯 高配当狙い"], default="🔥 勝負レース", label_visibility="collapsed", key="sr_cat_sel") or "🔥 勝負レース"
     day_df = all_df_sr[all_df_sr.get("_dow") == sel_day].copy()
