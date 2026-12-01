@@ -157,21 +157,14 @@ if "ホーム" in page_mode:
     day_hm_df = cur_df_hm[cur_df_hm.get("_dow") == hm_day]
     show_pls = list(dict.fromkeys(day_hm_df.get("開催", [])))
     with st.container(key="hm_rgrid"):
-        hcols = st.columns(max(1, len(show_pls)))
-        for col_h, pl_nm in zip(hcols, show_pls):
-            with col_h:
+        rcols = st.columns(max(1, len(show_pls)))
+        for col_p, (c_i, pl_nm) in zip(rcols, enumerate(show_pls)):
+            with col_p:
                 sub_p = day_hm_df[day_hm_df.get("開催") == pl_nm]
                 s_c = next((str(x.get("馬場状態", "")) for x in sub_p.to_dict("records") if x.get("馬場") == "芝" and str(x.get("馬場状態", "")) in ("良", "稍重", "重", "不良")), "良")
                 d_c = next((str(x.get("馬場状態", "")) for x in sub_p.to_dict("records") if x.get("馬場") == "ダ" and str(x.get("馬場状態", "")) in ("良", "稍重", "重", "不良")), "良")
                 st.markdown(f"<div style='background:#0f172a;border:1px solid #1e293b;border-radius:8px;padding:8px;text-align:center;margin-bottom:6px;'><div style='color:#fff;font-weight:800;font-size:13px;'>{pl_nm}</div><div style='color:#94a3b8;font-size:11px;'>芝:{s_c} / ダ:{d_c}</div></div>", unsafe_allow_html=True)
-        all_rnos = sorted(set(int(x) for x in day_hm_df.get("レース番号", [])))
-        for rno in all_rnos:
-            rcols = st.columns(max(1, len(show_pls)))
-            for col_p, (c_i, pl_nm) in zip(rcols, enumerate(show_pls)):
-                with col_p:
-                    grp = day_hm_df[(day_hm_df.get("開催") == pl_nm) & (day_hm_df.get("レース番号") == rno)]
-                    if grp.empty:
-                        continue
+                for rno, grp in sub_p.groupby("レース番号", sort=True):
                     r0 = next(iter(grp.to_dict("records")))
                     r_str = str(r0.get("レース", ""))
                     r_tit = next(iter(r_str.split("R ", 1)[-1].split(" (", 1)))
@@ -187,11 +180,12 @@ if "ホーム" in page_mode:
                     sr_tag = " 🔥勝負" if is_sr else ""
                     w_cls = (f"hm_srdone_{c_i}_{rno}" if is_done else f"hm_sr_{c_i}_{rno}") if is_sr else (f"hm_done_{c_i}_{rno}" if is_done else f"hm_open_{c_i}_{rno}")
                     with st.container(key=w_cls):
-                        if st.button(f"{int(rno)}R {r_tit}{st_tag}{sr_tag}\n{r_crs} {len(grp)}頭", key=f"hm_b_{c_i}_{rno}", use_container_width=True):
-                            st.session_state["jump_ks"] = pl_nm
-                            st.session_state["jump_rn"] = r_str
-                            st.session_state["jump_tab"] = "出馬表"
-                            st.rerun()
+                        st.button(f"{int(rno)}R {r_tit}{st_tag}{sr_tag}\n{r_crs} {len(grp)}頭", key=f"hm_b_{c_i}_{rno}", use_container_width=True, disabled=True)
+                    if st.button("📋 出馬表を開く", key=f"hm_jb_{c_i}_{rno}", use_container_width=True):
+                        st.session_state["jump_ks"] = pl_nm
+                        st.session_state["jump_rn"] = r_str
+                        st.session_state["jump_tab"] = "出馬表"
+                        st.rerun()
     st.markdown("#### 勝ち馬サーチ（AI勝率・能力上位）")
     win_top = all_df[all_df["単勝オッズ"] < 10.0].sort_values(["能力スコア", "期待値スコア"], ascending=[False, False]).head(2)
     ecols = st.columns(2)
