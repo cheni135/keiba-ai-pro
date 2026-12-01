@@ -192,9 +192,17 @@ elif "勝負レース" in page_mode:
                 return "土曜日" if rem == 1 else ("日曜日" if rem == 2 else "月曜日")
             return "土曜日" if d_num % 2 == 1 else "日曜日"
         all_df_sr = all_df.assign(_dow=all_df["開催"].map(get_dow))
-        avail_days = [d for d in ("土曜日", "日曜日", "月曜日") if d in set(all_df_sr["_dow"])] or ["土曜日", "日曜日"]
-    st.markdown("<style>div.st-key-sr_day_sel_v2, div.st-key-sr_day_sel_v2 > div, div.st-key-sr_day_sel_v2 [data-testid='stButtonGroup']{width:100% !important;display:flex !important;} div.st-key-sr_day_sel_v2 [data-testid='stButtonGroup'] > button{flex:1 !important;width:100% !important;justify-content:center !important;font-weight:700 !important;}</style>", unsafe_allow_html=True)
-    sel_day = st.segmented_control("曜日選択", avail_days, default=next(iter(avail_days)), key="sr_day_sel_v2", label_visibility="collapsed")
+        avail_days = [d for d in ("土曜日", "日曜日", "月曜日") if d in set(all_df_sr["_dow"])] or ["土曜日", "日曜日"]        if "sr_sel_day" not in st.session_state or st.session_state["sr_sel_day"] not in avail_days:
+            st.session_state["sr_sel_day"] = avail_days[0]
+        sel_day = st.session_state["sr_sel_day"]
+        st.markdown("<style>div[class*='st-key-sr_d_'] button{background:#0f172a !important;color:#cbd5e1 !important;border:1px solid #1e293b !important;border-radius:8px !important;font-weight:700 !important;padding:6px 0 !important;} div[class*='st-key-sr_d_'][class*='_on'] button{background:linear-gradient(135deg,#0284c7,#2563eb) !important;color:#ffffff !important;border:1px solid #38bdf8 !important;}</style>", unsafe_allow_html=True)
+        dcols = st.columns(len(avail_days), gap="small")
+        for idx_d, d_lbl in enumerate(avail_days):
+            with dcols[idx_d]:
+                st_sfx = "_on" if sel_day == d_lbl else "_off"
+                if st.button(d_lbl, key=f"sr_d_{idx_d}{st_sfx}", use_container_width=True):
+                    st.session_state["sr_sel_day"] = d_lbl
+                    st.rerun()
     sr_cat = st.segmented_control("種別選択", ["🔥 勝負レース", "🏆 お宝中穴", "🎯 高配当狙い"], default="🔥 勝負レース", label_visibility="collapsed", key="sr_cat_sel") or "🔥 勝負レース"
     day_df = all_df_sr[all_df_sr.get("_dow") == sel_day].copy()
     with st.container(key="sr_list"):
