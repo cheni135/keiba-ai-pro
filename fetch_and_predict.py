@@ -86,14 +86,16 @@ tasks = [(kc, rno) for kc in k_codes for rno in range(1, 13)]
 with ThreadPoolExecutor(max_workers=8) as ex:
     valid_blks = list(ex.map(fetch_one_race, tasks))
 for idx_b, blk in enumerate(valid_blks):
+    from bs4 import BeautifulSoup
     parts = blk.split("<!-- ODDS_JSON -->")
     raw_html_p = parts[0]
+    soup_p = BeautifulSoup(raw_html_p, "lxml")
     reg_raw_nms = []
-    for m in re.finditer(r'db\.netkeiba\.com/horse/\d+[^>]*>(.*?)</a>', raw_html_p, flags=re.S):
-        nm = re.sub(r'\s+', '', re.sub(r'<[^>]+>', '', m.group(1)))
+    for a_tag in soup_p.select('a[href*="horse/"], .HorseName, .Horse_Name'):
+        nm = re.sub(r'\s+', '', a_tag.get_text())
         if 2 <= len(nm) <= 18 and nm not in reg_raw_nms and nm not in ng_words and re.fullmatch(r'[ァ-ヶーヴ一-龠A-Za-z0-9・]+', nm):
             reg_raw_nms.append(nm)
-    html_part = re.sub(r'<[^>]+>', ' ', raw_html_p)
+    html_part = soup_p.get_text(" ")
     odds_part = parts[1] if len(parts) > 1 else ""
 
     real_odds_map = {}
