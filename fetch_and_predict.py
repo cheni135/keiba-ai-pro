@@ -93,7 +93,7 @@ for idx_b, blk in enumerate(valid_blks):
     raw_html_p = parts[0]
     soup_p = BeautifulSoup(raw_html_p, "lxml")
     reg_raw_nms = []
-    for a_tag in soup_p.select('a[href*="horse/"], .HorseName, .Horse_Name'):
+    for a_tag in soup_p.select('table.Shutuba_Table a[href*="horse/"], table.RaceTable01 a[href*="horse/"], .HorseName a, .Horse_Name a'):
         nm = re.sub(r'\s+', '', a_tag.get_text())
         if 2 <= len(nm) <= 18 and nm not in reg_raw_nms and nm not in ng_words and re.fullmatch(r'[ァ-ヶーヴ一-龠A-Za-z0-9・]+', nm):
             reg_raw_nms.append(nm)
