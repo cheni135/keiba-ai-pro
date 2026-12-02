@@ -32,9 +32,6 @@ if (now.weekday() in (2, 3)) or (now.weekday() == 1 and (not _has_mon or now.hou
             by_pl.setdefault(kc[:8], []).append(kc)
         for p_k, d_list in by_pl.items():
             sub_codes.extend(sorted(d_list)[:2])
-            kc = rid_s[:10]
-            if kc not in sub_codes:
-                sub_codes.append(kc)
         if not sub_codes:
             cal_u = f"https://race{d_ch}netkeiba{d_ch}com/top/calendar{d_ch}html?year={now.year}&month={now.month}"
             cal_h = urllib.request.urlopen(urllib.request.Request(cal_u, headers=hdr_c), timeout=10).read().decode("euc-jp", errors="ignore")
