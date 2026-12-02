@@ -18,50 +18,34 @@ p_map = {"01":"札幌","02":"函館","03":"福島","04":"新潟","05":"東京","
 ng_words = {"データ","タイム","コース","ニュース","コラム","メニュー","ログイン","マイページ","コメント","レースメニュー","結果払戻","オッズ","パドック","調教","血統","掲示板","マイ馬メモ","お気に入り","トップ","一覧","栗東","美浦","厩舎","前走","単勝","人気","出馬表","予想","傾向","データベース"}
 
 _has_mon = os.path.exists("latest_races.csv") and any(int(m) % 3 == 0 and int(m) >= 3 for m in re.findall(r"(\d+)日", open("latest_races.csv", encoding="utf-8", errors="ignore").read()[:20000]))
-try:
-    _tu = f"https://race{d_c}sp{d_c}netkeiba{d_c}com/race/shutuba_past{d_c}html?race_id=202607040211"
-    _tb = urllib.request.urlopen(urllib.request.Request(_tu, headers={"User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)"}), timeout=10).read()
-    for _enc in ("utf-8", "euc-jp"):
-        _ts = _tb.decode(_enc, errors="ignore")
-        _nms = re.findall(r'チャンピオンズ|ヴァルツァー|ウィルソン|カズタン|ダブルハート|ラムジェット|サンライズ', _ts)
-        print("TEST", _enc, "len:", len(_ts), "hits:", _nms[:6])
-except Exception as _te:
-    print("TEST ERR:", _te)
+is_pre_reg = (now.weekday() in (2, 3)) or (now.weekday() == 1 and (not _has_mon or now.hour >= 12)) or (now.weekday() == 0 and not _has_mon and now.hour >= 12)
+sp_race_ids = []
 
-if (now.weekday() in (2, 3)) or (now.weekday() == 1 and (not _has_mon or now.hour >= 12)) or (now.weekday() == 0 and not _has_mon and now.hour >= 12):
+if is_pre_reg:
     try:
-        hdr_c = {"User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)"}
-        sub_codes = []
+        hdr_c = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
         sp_u = f"https://race{d_c}netkeiba{d_c}com/special/index{d_c}html"
-        sp_h = urllib.request.urlopen(urllib.request.Request(sp_u, headers=hdr_c), timeout=10).read().decode("euc-jp", errors="ignore")
-        raw_kcs = list(dict.fromkeys(r[:10] for r in re.findall(r"race_id=(\d{12})", sp_h)))
+        sp_b = urllib.request.urlopen(urllib.request.Request(sp_u, headers=hdr_c), timeout=10).read()
+        sp_h = sp_b.decode("utf-8", errors="ignore") if "特別登録" in sp_b.decode("utf-8", errors="ignore") else sp_b.decode("euc-jp", errors="ignore")
+        raw_rids = list(dict.fromkeys(re.findall(r"race_id=(\d{12})", sp_h)))
         by_pl = {}
-        for kc in raw_kcs:
-            by_pl.setdefault(kc[:8], []).append(kc)
-        for p_k, d_list in by_pl.items():
-            sd = sorted(d_list)
-            d0_n = int(sd[0][-2:])
-            sub_codes.extend([x for x in sd if int(x[-2:]) <= d0_n + 2][:2])
-            sub_codes = [c for c in sub_codes if int(c[-2:]) <= 2]
-
-        if not sub_codes:
-            cal_u = f"https://race{d_c}netkeiba{d_c}com/top/calendar{d_c}html?year={now.year}&month={now.month}"
-            cal_h = urllib.request.urlopen(urllib.request.Request(cal_u, headers=hdr_c), timeout=10).read().decode("euc-jp", errors="ignore")
-            found_c = sorted(set(re.findall(r"kaisai_date=(\d{8})", cal_h)))
-            today_s = now.strftime("%Y%m%d")
-            future_d = [d for d in found_c if d >= today_s][:3]
-            for fd in future_d:
-                su = f"https://race{d_c}netkeiba{d_c}com/top/race_list_sub{d_c}html?kaisai_date={fd}"
-                sh = urllib.request.urlopen(urllib.request.Request(su, headers=hdr_c), timeout=10).read().decode("euc-jp", errors="ignore")
-                for kc in re.findall(r"race_id=(\d{10})", sh):
-                    if kc not in sub_codes:
-                        sub_codes.append(kc)
+        for r12 in raw_rids:
+            by_pl.setdefault(r12[:8], []).append(r12)
+        sub_codes = []
+        for p_k, r_list in by_pl.items():
+            sr = sorted(r_list)
+            d0_n = int(sr[0][8:10])
+            cur_r = [x for x in sr if int(x[8:10]) <= d0_n + 2]
+            sp_race_ids.extend(cur_r)
+            for x in cur_r:
+                if x[:10] not in sub_codes:
+                    sub_codes.append(x[:10])
         if sub_codes:
             with open("target_kaisai.txt", "w", encoding="utf-8") as tf:
                 tf.write("\n".join(sub_codes))
-            print("Updated target_kaisai:", sub_codes)
+            print("Special race_ids:", sp_race_ids)
     except Exception as e_cal:
-        print("Cal update err:", e_cal)
+        print("Special err:", e_cal)
 
 k_codes = []
 if os.path.exists("target_kaisai.txt"):
@@ -71,19 +55,19 @@ if os.path.exists("target_kaisai.txt"):
 def fetch_one_race(args):
     kc, rno = args
     rid = f"{kc}{rno:02d}"
-    hdr = {"User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)"}
+    hdr = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
     html_s, odds_s = "", ""
     try:
         u1 = f"https://race{d_c}netkeiba{d_c}com/race/shutuba_past{d_c}html?race_id={rid}"
         b1 = urllib.request.urlopen(urllib.request.Request(u1, headers=hdr), timeout=10).read()
-        html_s = b1.decode("utf-8", errors="ignore")
+        html_s = b1.decode("utf-8", errors="ignore") if ("馬名" in b1.decode("utf-8", errors="ignore") or "枠" in b1.decode("utf-8", errors="ignore")) else b1.decode("euc-jp", errors="ignore")
     except Exception:
         pass
     if "HorseName" not in html_s and "Horse_Name" not in html_s:
         try:
             u1b = f"https://race{d_c}netkeiba{d_c}com/race/shutuba{d_c}html?race_id={rid}"
             b1b = urllib.request.urlopen(urllib.request.Request(u1b, headers=hdr), timeout=10).read()
-            html_s = b1b.decode("utf-8", errors="ignore")
+            html_s = b1b.decode("utf-8", errors="ignore") if ("馬名" in b1b.decode("utf-8", errors="ignore") or "枠" in b1b.decode("utf-8", errors="ignore")) else b1b.decode("euc-jp", errors="ignore")
         except Exception:
             pass
     try:
@@ -94,16 +78,17 @@ def fetch_one_race(args):
         pass
     return f"{html_s}\n<!-- ODDS_JSON -->\n{odds_s}"
 
-tasks = [(kc, rno) for kc in k_codes for rno in range(1, 13)]
+tasks = [(r[:10], int(r[10:12])) for r in sp_race_ids] if sp_race_ids else [(kc, rno) for kc in k_codes for rno in range(1, 13)]
 with ThreadPoolExecutor(max_workers=8) as ex:
     valid_blks = list(ex.map(fetch_one_race, tasks))
+
+from bs4 import BeautifulSoup
 for idx_b, blk in enumerate(valid_blks):
-    from bs4 import BeautifulSoup
     parts = blk.split("<!-- ODDS_JSON -->")
     raw_html_p = parts[0]
     soup_p = BeautifulSoup(raw_html_p, "lxml")
     reg_raw_nms = []
-    for a_tag in soup_p.select('table.Shutuba_Table a[href*="horse/"], table.RaceTable01 a[href*="horse/"], .HorseName a, .Horse_Name a'):
+    for a_tag in soup_p.select('.ShutubaTable a[href*="/horse/"], .Shutuba_Table a[href*="/horse/"], .RaceTable01 a[href*="/horse/"], .HorseName a, .Horse_Name a'):
         nm = re.sub(r'\s+', '', a_tag.get_text())
         if 2 <= len(nm) <= 18 and nm not in reg_raw_nms and nm not in ng_words and re.fullmatch(r'[ァ-ヶーヴ一-龠A-Za-z0-9・]+', nm):
             reg_raw_nms.append(nm)
@@ -125,11 +110,7 @@ for idx_b, blk in enumerate(valid_blks):
     wt_val = wt_m.group(1) if wt_m else "晴"
     st_val = st_m.group(1) if st_m else "良"
 
-    c_idx = idx_b // 12
-    rnum = (idx_b % 12) + 1
-    if c_idx >= len(k_codes):
-        continue
-    kc = k_codes[c_idx]
+    kc, rnum = tasks[idx_b]
     place = p_map.get(kc[4:6], "東京")
     k_label = f"{int(kc[6:8])}回{place}{int(kc[8:10])}日"
 
