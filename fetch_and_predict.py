@@ -135,6 +135,9 @@ for idx_b, blk in enumerate(valid_blks):
     rcls, cbon = ("G1", 6.0) if ("G1" in flat[:1200] or "チャンピオンズ" in r_name) and rnum >= 10 else ("G2", 4.5) if ("G2" in flat[:1200] or "ステイヤーズ" in r_name) and rnum >= 10 else ("G3", 3.5) if ("G3" in flat[:1200] or "鳴尾記念" in r_name) and rnum >= 10 else ("OP", 2.5) if ("オープン" in r_name or "(L)" in r_name or "ラピスラズリ" in r_name or "りんくう" in r_name or "師走" in r_name) and rnum >= 9 else ("条件戦", 0.0)
     if is_pre_reg and rcls == "条件戦":
         continue
+    min_d = min(int(t[0][8:10]) for t in tasks)
+    if is_pre_reg and int(kc[8:10]) > min_d + 1:
+        continue
 
 
     past_info = {}
