@@ -93,7 +93,7 @@ with ThreadPoolExecutor(max_workers=8) as ex:
 for idx_b, blk in enumerate(valid_blks):
         parts = blk.split("<!-- ODDS_JSON -->")
         raw_html_p = parts[0]
-        reg_raw_nms = list(dict.fromkeys(nm for m in re.finditer(r'class="Horse_?Name"[^>]*>(.*?)</span>', raw_html_p, flags=re.S) for nm in [re.sub(r'\s+', '', re.sub(r'<[^>]+>', '', m.group(1)))] if 2 <= len(nm) <= 18 and re.fullmatch(r'[ァ-ヶーヴ一-龠A-Za-z0-9・]+', nm)))
+        reg_raw_nms = list(dict.fromkeys(nm for m in re.finditer(r'horse/\d+/?["\'][^>]*>([^<]{2,18})</a>', raw_html_p) for nm in [re.sub(r'\s+', '', m.group(1))] if 2 <= len(nm) <= 18 and re.fullmatch(r'[ァ-ヶーヴ一-龠A-Za-z0-9・]+', nm)))
         html_part = re.sub(r'<[^>]+>', ' ', raw_html_p)
         odds_part = parts[1] if len(parts) > 1 else ""
         # オッズAPIのJSONから {馬番(int): 単勝オッズ(float)} の辞書を作成
