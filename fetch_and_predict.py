@@ -34,8 +34,7 @@ if is_pre_reg:
         sub_codes = []
         for p_k, r_list in by_pl.items():
             sr = sorted(r_list)
-            d0_n = int(sr[0][8:10])
-            cur_r = [x for x in sr if int(x[8:10]) <= d0_n + 2]
+            cur_r = [x for x in sr if int(x[8:10]) <= 2]
             sp_race_ids.extend(cur_r)
             for x in cur_r:
                 if x[:10] not in sub_codes:
@@ -120,6 +119,7 @@ for idx_b, blk in enumerate(valid_blks):
         rn_g = re.search(r'(?!\d{1,2}R\b)([^\s|<>]{2,22})\s*[(（]?\b(J・GIII|J・GII|J・GI|J・G3|J・G2|J・G1|GIII|GII|GI|G3|G2|G1|L)\b[)）]?', flat)
     if rn_g:
         g_str, n_str = (rn_g.group(1), rn_g.group(2)) if "G" in rn_g.group(1) or rn_g.group(1) == "L" else (rn_g.group(2), rn_g.group(1))
+        n_str = n_str.strip("()（）")
         r_name = f"{n_str}({g_str})"
         if re.search(r'[a-z]{3,}', r_name): r_name = "特別登録"
     else:
@@ -132,7 +132,10 @@ for idx_b, blk in enumerate(valid_blks):
     baba = "障害" if cd_m and cd_m.group(1) == "障" else ("ダート" if cd_m and cd_m.group(1) == "ダ" else "芝")
     dist = int(cd_m.group(2)) if cd_m else 1600
 
-    rcls, cbon = ("G1", 6.0) if ("G1" in flat[:1200] or "ジャパン" in r_name or "チャンピオンズ" in r_name) and rnum >= 10 else ("G2", 4.5) if "G2" in flat[:1200] and rnum >= 10 else ("G3", 3.5) if "G3" in flat[:1200] and rnum >= 10 else ("OP", 2.5) if ("オープン" in r_name or "L" in flat[:600]) and rnum >= 9 else ("条件戦", 0.0)
+    rcls, cbon = ("G1", 6.0) if ("G1" in flat[:1200] or "チャンピオンズ" in r_name) and rnum >= 10 else ("G2", 4.5) if ("G2" in flat[:1200] or "ステイヤーズ" in r_name) and rnum >= 10 else ("G3", 3.5) if ("G3" in flat[:1200] or "鳴尾記念" in r_name) and rnum >= 10 else ("OP", 2.5) if ("オープン" in r_name or "(L)" in r_name or "ラピスラズリ" in r_name or "りんくう" in r_name or "師走" in r_name) and rnum >= 9 else ("条件戦", 0.0)
+    if is_pre_reg and rcls == "条件戦":
+        continue
+
 
     past_info = {}
     pat_h = re.finditer(r"([ァ-ヶー・ヴ]{2,16})(?:B|BL|Ｂ|ＢＬ)?\s+[^\n]+?\s*\([^)]+\)\s*(?:美浦|栗東|地方|海外)・[^\s]+(?:(?!美浦・|栗東・|地方・|海外・)[\s\S]){1,900}?\s+([牡牝セ]\d)\S*\s+(\S{2,8})\s+(\d{2}\.\d)", html_part)
