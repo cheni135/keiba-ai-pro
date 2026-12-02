@@ -188,7 +188,7 @@ for idx_b, blk in enumerate(valid_blks):
                     u_o = int(om.group(2))
                     if not any(x[1] == u_o for x in base_horses):
                         base_horses.append((int(om.group(1)), u_o, om.group(3), float(om.group(4))))
-    if not base_horses and reg_raw_nms: base_horses = [(0, i, n, 0.0) for i, n in enumerate(reg_raw_nms, 1)]
+        if not base_horses and reg_raw_nms: base_horses = [(0, i, n, 0.0) for i, n in enumerate(reg_raw_nms, 1)]
         tot = len(base_horses) if base_horses else tot_p
         for wk_o, uma, nm_o, od_o in base_horses:
             sa, jk, kn, avg_p = past_info.get(nm_o, ("牡3", "", 55.0, 0.0))
