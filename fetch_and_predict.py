@@ -18,6 +18,16 @@ p_map = {"01":"札幌","02":"函館","03":"福島","04":"新潟","05":"東京","
 ng_words = {"データ","タイム","コース","ニュース","コラム","メニュー","ログイン","マイページ","コメント","レースメニュー","結果払戻","オッズ","パドック","調教","血統","掲示板","マイ馬メモ","お気に入り","トップ","一覧","栗東","美浦","厩舎","前走","単勝","人気","出馬表","予想","傾向","データベース"}
 
 _has_mon = os.path.exists("latest_races.csv") and any(int(m) % 3 == 0 and int(m) >= 3 for m in re.findall(r"(\d+)日", open("latest_races.csv", encoding="utf-8", errors="ignore").read()[:20000]))
+try:
+    _tu = f"https://race{d_c}sp{d_c}netkeiba{d_c}com/race/shutuba_past{d_c}html?race_id=202607040211"
+    _tb = urllib.request.urlopen(urllib.request.Request(_tu, headers={"User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)"}), timeout=10).read()
+    for _enc in ("utf-8", "euc-jp"):
+        _ts = _tb.decode(_enc, errors="ignore")
+        _nms = re.findall(r'チャンピオンズ|ヴァルツァー|ウィルソン|カズタン|ダブルハート|ラムジェット|サンライズ', _ts)
+        print("TEST", _enc, "len:", len(_ts), "hits:", _nms[:6])
+except Exception as _te:
+    print("TEST ERR:", _te)
+
 if (now.weekday() in (2, 3)) or (now.weekday() == 1 and (not _has_mon or now.hour >= 12)) or (now.weekday() == 0 and not _has_mon and now.hour >= 12):
     try:
         hdr_c = {"User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)"}
