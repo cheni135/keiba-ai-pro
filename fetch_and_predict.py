@@ -93,7 +93,7 @@ with ThreadPoolExecutor(max_workers=8) as ex:
 for idx_b, blk in enumerate(valid_blks):
         parts = blk.split("<!-- ODDS_JSON -->")
         raw_html_p = parts[0]
-        reg_raw_nms = list(dict.fromkeys(re.sub(r'\s+', '', re.sub(r'<[^>]+>', '', m.group(1))) for m in re.finditer(r'class="Horse_?Name"[^>]*>(.*?)</span>', raw_html_p, flags=re.S) if re.sub(r'\s+', '', re.sub(r'<[^>]+>', '', m.group(1)))))
+        reg_raw_nms = list(dict.fromkeys(nm for m in re.finditer(r'class="Horse_?Name"[^>]*>(.*?)</span>', raw_html_p, flags=re.S) for nm in [re.sub(r'\s+', '', re.sub(r'<[^>]+>', '', m.group(1)))] if 2 <= len(nm) <= 18 and re.fullmatch(r'[ァ-ヶーヴ一-龠A-Za-z0-9・]+', nm)))
         html_part = re.sub(r'<[^>]+>', ' ', raw_html_p)
         odds_part = parts[1] if len(parts) > 1 else ""
         # オッズAPIのJSONから {馬番(int): 単勝オッズ(float)} の辞書を作成
@@ -129,6 +129,8 @@ for idx_b, blk in enumerate(valid_blks):
         if rn_g:
             g_str, n_str = (rn_g.group(1), rn_g.group(2)) if "G" in rn_g.group(1) or rn_g.group(1) == "L" else (rn_g.group(2), rn_g.group(1))
             r_name = f"{n_str}({g_str})"
+            if re.search(r'[a-z]{3,}', r_name): r_name = "特別登録"
+
             if re.search(r'[a-z]{3,}', r_name): r_name = "特別登録"
 
         else:
@@ -188,6 +190,7 @@ for idx_b, blk in enumerate(valid_blks):
                     if not any(x[1] == u_o for x in base_horses):
                         base_horses.append((int(om.group(1)), u_o, om.group(3), float(om.group(4))))
         if not base_horses and reg_raw_nms: base_horses = [(0, i, n, 0.0) for i, n in enumerate(reg_raw_nms, 1)]
+        if len(base_horses) < 2: continue
         tot = len(base_horses) if base_horses else tot_p
         for wk_o, uma, nm_o, od_o in base_horses:
             sa, jk, kn, avg_p = past_info.get(nm_o, ("牡3", "", 55.0, 0.0))
