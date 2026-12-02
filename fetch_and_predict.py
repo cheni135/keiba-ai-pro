@@ -66,7 +66,8 @@ def fetch_one_race(args):
     try:
         u1 = f"https://race{d_c}netkeiba{d_c}com/race/shutuba_past{d_c}html?race_id={rid}"
         b1 = urllib.request.urlopen(urllib.request.Request(u1, headers=hdr), timeout=10).read()
-        html_s = b1.decode("utf-8", errors="ignore")    except Exception:
+        html_s = b1.decode("utf-8", errors="ignore")
+    except Exception:
         pass
     if "HorseName" not in html_s and "Horse_Name" not in html_s:
         try:
