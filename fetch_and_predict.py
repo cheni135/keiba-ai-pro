@@ -32,6 +32,8 @@ if (now.weekday() in (2, 3)) or (now.weekday() == 1 and (not _has_mon or now.hou
             sd = sorted(d_list)
             d0_n = int(sd[0][-2:])
             sub_codes.extend([x for x in sd if int(x[-2:]) <= d0_n + 2][:2])
+            sub_codes = [c for c in sub_codes if int(c[-2:]) <= 2]
+
         if not sub_codes:
             cal_u = f"https://race{d_c}netkeiba{d_c}com/top/calendar{d_c}html?year={now.year}&month={now.month}"
             cal_h = urllib.request.urlopen(urllib.request.Request(cal_u, headers=hdr_c), timeout=10).read().decode("euc-jp", errors="ignore")
@@ -64,14 +66,13 @@ def fetch_one_race(args):
     try:
         u1 = f"https://race{d_c}netkeiba{d_c}com/race/shutuba_past{d_c}html?race_id={rid}"
         b1 = urllib.request.urlopen(urllib.request.Request(u1, headers=hdr), timeout=10).read()
-        html_s = b1.decode("euc-jp", errors="ignore")
-    except Exception:
+        html_s = b1.decode("utf-8", errors="ignore")    except Exception:
         pass
     if "HorseName" not in html_s and "Horse_Name" not in html_s:
         try:
             u1b = f"https://race{d_c}netkeiba{d_c}com/race/shutuba{d_c}html?race_id={rid}"
             b1b = urllib.request.urlopen(urllib.request.Request(u1b, headers=hdr), timeout=10).read()
-            html_s = b1b.decode("euc-jp", errors="ignore")
+            html_s = b1b.decode("utf-8", errors="ignore")
         except Exception:
             pass
     try:
