@@ -129,6 +129,8 @@ for idx_b, blk in enumerate(valid_blks):
         if rn_g:
             g_str, n_str = (rn_g.group(1), rn_g.group(2)) if "G" in rn_g.group(1) or rn_g.group(1) == "L" else (rn_g.group(2), rn_g.group(1))
             r_name = f"{n_str}({g_str})"
+            if re.search(r'[a-z]{3,}', r_name): r_name = "特別登録"
+
         else:
             rn_c = re.search(r'(障害(?:\s*\d歳(?:以上)?)?\s*(?:未勝利|オープン|OP)|\d歳(?:以上)?\s*(?:新馬|未勝利|\d勝クラス|オープン)|[^\s|<>]{2,14}(?:特別|ステークス|賞|カップ|ハンデ|Ｓ|S))', flat)
 
