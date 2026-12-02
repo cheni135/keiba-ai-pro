@@ -89,8 +89,8 @@ for idx_b, blk in enumerate(valid_blks):
     parts = blk.split("<!-- ODDS_JSON -->")
     raw_html_p = parts[0]
     reg_raw_nms = []
-    for m in re.finditer(r'horse/\d+[^>]*(?:title="([^"]{2,18})"[^>]*>|>\s*([^<]{2,18})\s*</a>)', raw_html_p):
-        nm = re.sub(r'\s+', '', m.group(1) or m.group(2) or "")
+    for m in re.finditer(r'db\.netkeiba\.com/horse/\d+[^>]*>(.*?)</a>', raw_html_p, flags=re.S):
+        nm = re.sub(r'\s+', '', re.sub(r'<[^>]+>', '', m.group(1)))
         if 2 <= len(nm) <= 18 and nm not in reg_raw_nms and nm not in ng_words and re.fullmatch(r'[ァ-ヶーヴ一-龠A-Za-z0-9・]+', nm):
             reg_raw_nms.append(nm)
     html_part = re.sub(r'<[^>]+>', ' ', raw_html_p)
