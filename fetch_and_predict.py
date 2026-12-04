@@ -87,10 +87,20 @@ for idx_b, blk in enumerate(valid_blks):
     raw_html_p = parts[0]
     soup_p = BeautifulSoup(raw_html_p, "lxml")
     reg_raw_nms = []
-    for a_tag in soup_p.select('.ShutubaTable a[href*="/horse/"], .Shutuba_Table a[href*="/horse/"], .RaceTable01 a[href*="/horse/"], .HorseName a, .Horse_Name a'):
+    pre_tr_info = {}
+    for tr in soup_p.select('tr.HorseList'):
+        a_tag = tr.select_one('a[href*="/horse/"]')
+        if not a_tag:
+            continue
         nm = re.sub(r'\s+', '', a_tag.get_text())
         if 2 <= len(nm) <= 18 and nm not in reg_raw_nms and nm not in ng_words and re.fullmatch(r'[ァ-ヶーヴ一-龠A-Za-z0-9・]+', nm):
             reg_raw_nms.append(nm)
+            row_txt = tr.get_text(" ")
+            sa_m = re.search(r'\b([牡牝セ]\d)\b', row_txt)
+            kn_m = re.search(r'\b(4[89]\.0|5\d\.[05]|6[0-5]\.[05])\b', row_txt)
+            jk_el = tr.select_one('.Jockey a, .Jockey')
+            jk_v = re.sub(r'\s+', '', jk_el.get_text()) if jk_el else ""
+            pre_tr_info[nm] = (sa_m.group(1) if sa_m else "牡3", jk_v, float(kn_m.group(1)) if kn_m else 55.0, 0.0)
     html_part = soup_p.get_text(" ")
     odds_part = parts[1] if len(parts) > 1 else ""
 
