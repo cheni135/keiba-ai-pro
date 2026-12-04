@@ -471,7 +471,7 @@ elif "AI検証" in page_mode:
             st.markdown(f"<table style='width:100%;border-collapse:collapse;background:#1e293b;color:#f8fafc;font-size:12px;margin-bottom:12px;'><thead><tr style='background:#0f172a;color:#94a3b8;'><th style='padding:5px;'>印</th><th style='padding:5px;text-align:right;'>数</th><th style='padding:5px;text-align:right;'>勝率</th><th style='padding:5px;text-align:right;'>複勝</th><th style='padding:5px;text-align:right;'>単回収</th><th style='padding:5px;text-align:right;'>平均倍</th></tr></thead><tbody>{rows_h}</tbody></table>", unsafe_allow_html=True)
 
 
-            st.markdown("#### 🔍 ⑤ AI予想失敗分析（◎が4着以下に大敗した原因診断）")
+            st.markdown("#### 🔍 ④ AI予想失敗分析（◎が4着以下に大敗した原因診断）")
             f_cols = [("着順着差", "着順着差指数"), ("ラップ", "ラップタイム指数"), ("騎手勝負度", "厩舎・騎手勝負度"), ("枠順展開", "枠順・展開適合"), ("調教", "調教指数"), ("血統", "血統適性")]
             hon_all = vdf[vdf["_ai"] == "◎"].copy()
             hon_ok = hon_all[hon_all["3着内"] == 1]
