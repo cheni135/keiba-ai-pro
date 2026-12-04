@@ -470,13 +470,6 @@ elif "AI検証" in page_mode:
                     rows_h += f"<tr style='border-bottom:1px solid #334155;'><td style='padding:5px;text-align:center;font-weight:bold;color:#fbbf24;'>{mk}</td><td style='padding:5px;text-align:right;'>{len(sub)}</td><td style='padding:5px;text-align:right;'>{w_r}%</td><td style='padding:5px;text-align:right;font-weight:bold;'>{f_r}%</td><td style='padding:5px;text-align:right;color:{c_roi};font-weight:bold;'>{roi}%</td><td style='padding:5px;text-align:right;'>{avo}倍</td></tr>"
             st.markdown(f"<table style='width:100%;border-collapse:collapse;background:#1e293b;color:#f8fafc;font-size:12px;margin-bottom:12px;'><thead><tr style='background:#0f172a;color:#94a3b8;'><th style='padding:5px;'>印</th><th style='padding:5px;text-align:right;'>数</th><th style='padding:5px;text-align:right;'>勝率</th><th style='padding:5px;text-align:right;'>複勝</th><th style='padding:5px;text-align:right;'>単回収</th><th style='padding:5px;text-align:right;'>平均倍</th></tr></thead><tbody>{rows_h}</tbody></table>", unsafe_allow_html=True)
 
-            st.markdown("#### 💥 ④ 穴馬 激走・好走ピックアップ（3着以内）")
-            hoshi_hit = vdf[(vdf["_ai"] == "穴") & (vdf["3着内"] == 1)].sort_values("単勝オッズ", ascending=False).head(10)
-            if hoshi_hit.empty:
-                st.caption("本日の穴印の3着以内好走はまだありません。")
-            else:
-                for r in hoshi_hit.to_dict("records"):
-                    st.markdown(f"<div class='nk-card' style='margin-bottom:4px;'><div style='font-size:11px;color:#9ca3af;'>{r['開催']} {r['レース']} ｜ {int(r['実着順'])}着</div><b style='color:#fb923c;'>穴 {int(r['馬番'])}{r['馬名']}</b> <span style='font-size:12px;'>(単勝 {r['単勝オッズ']}倍 / 能力 {r['能力スコア']}点)</span></div>", unsafe_allow_html=True)
 
             st.markdown("#### 🔍 ⑤ AI予想失敗分析（◎が4着以下に大敗した原因診断）")
             f_cols = [("着順着差", "着順着差指数"), ("ラップ", "ラップタイム指数"), ("騎手勝負度", "厩舎・騎手勝負度"), ("枠順展開", "枠順・展開適合"), ("調教", "調教指数"), ("血統", "血統適性")]
