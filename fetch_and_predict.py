@@ -136,9 +136,6 @@ for idx_b, blk in enumerate(valid_blks):
     if is_pre_reg and rcls == "条件戦":
         continue
     min_d = min(int(t[0][8:10]) for t in tasks)
-    if is_pre_reg and int(kc[8:10]) > min_d + 1:
-        continue
-
 
     past_info = {}
     pat_h = re.finditer(r"([ァ-ヶー・ヴ]{2,16})(?:B|BL|Ｂ|ＢＬ)?\s+[^\n]+?\s*\([^)]+\)\s*(?:美浦|栗東|地方|海外)・[^\s]+(?:(?!美浦・|栗東・|地方・|海外・)[\s\S]){1,900}?\s+([牡牝セ]\d)\S*\s+(\S{2,8})\s+(\d{2}\.\d)", html_part)
