@@ -148,15 +148,18 @@ for idx_b, blk in enumerate(valid_blks):
     baba = "障害" if cd_m and cd_m.group(1) == "障" else ("ダート" if cd_m and cd_m.group(1) == "ダ" else "芝")
     dist = int(cd_m.group(2)) if cd_m else 1600
 
+    title_box = soup_p.select_one('.RaceList_NameBox, .RaceName')
     g_cls = ""
-    if soup_p.select_one('.Icon_GradeType1') or "チャンピオンズ" in r_name:
-        g_cls = "G1"
-    elif soup_p.select_one('.Icon_GradeType2') or "ステイヤーズ" in r_name:
-        g_cls = "G2"
-    elif soup_p.select_one('.Icon_GradeType3') or "鳴尾記念" in r_name:
-        g_cls = "G3"
-    elif soup_p.select_one('.Icon_GradeType15') or "(L)" in r_name or "ラピスラズリ" in r_name or "りんくう" in r_name or "師走" in r_name:
-        g_cls = "OP"
+    if title_box and rnum >= 10:
+        if title_box.select_one('.Icon_GradeType1'):
+            g_cls = "G1"
+        elif title_box.select_one('.Icon_GradeType2'):
+            g_cls = "G2"
+        elif title_box.select_one('.Icon_GradeType3'):
+            g_cls = "G3"
+        elif title_box.select_one('.Icon_GradeType15') or "(L)" in r_name or "オープン" in r_name:
+            g_cls = "OP"
+
 
     if g_cls in ("G1", "G2", "G3") and f"({g_cls})" not in r_name:
         r_name = f"{r_name}({g_cls})"
