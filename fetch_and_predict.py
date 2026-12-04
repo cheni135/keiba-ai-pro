@@ -141,23 +141,26 @@ for idx_b, blk in enumerate(valid_blks):
         tm = re.search(r'^([^|｜\s]+)', soup_p.title.get_text(strip=True))
         if tm:
             r_name = tm.group(1)
-    if re.search(r'[a-z]{3,}', r_name):
+    if not r_name or re.search(r'[a-z]{3,}', r_name):
         r_name = "一般戦"
-        if re.search(r'[a-z]{3,}', r_name): r_name = "特別登録"
-    else:
-        rn_c = re.search(r'(障害(?:\s*\d歳(?:以上)?)?\s*(?:未勝利|オープン|OP)|\d歳(?:以上)?\s*(?:新馬|未勝利|\d勝クラス|オープン)|[^\s|<>]{2,14}(?:特別|ステークス|賞|カップ|ハンデ|Ｓ|S))', flat)
-        if rn_c and "予想家" not in rn_c.group(1):
-            r_name = re.sub(r'\s+', '', rn_c.group(1)).strip()
-            if re.search(r'[a-z]{3,}', r_name): r_name = "特別登録"
 
     cd_m = re.search(r'(障|芝|ダ)\s*(\d{4})m', flat)
     baba = "障害" if cd_m and cd_m.group(1) == "障" else ("ダート" if cd_m and cd_m.group(1) == "ダ" else "芝")
     dist = int(cd_m.group(2)) if cd_m else 1600
 
-    rcls, cbon = ("G1", 6.0) if ("G1" in flat[:1200] or "チャンピオンズ" in r_name) and rnum >= 10 else ("G2", 4.5) if ("G2" in flat[:1200] or "ステイヤーズ" in r_name) and rnum >= 10 else ("G3", 3.5) if ("G3" in flat[:1200] or "鳴尾記念" in r_name) and rnum >= 10 else ("OP", 2.5) if ("オープン" in r_name or "(L)" in r_name or "ラピスラズリ" in r_name or "りんくう" in r_name or "師走" in r_name) and rnum >= 9 else ("条件戦", 0.0)
-    if is_pre_reg and rcls == "条件戦":
-        continue
-    min_d = min(int(t[0][8:10]) for t in tasks)
+    g_cls = ""
+    if soup_p.select_one('.Icon_GradeType1') or "チャンピオンズ" in r_name:
+        g_cls = "G1"
+    elif soup_p.select_one('.Icon_GradeType2') or "ステイヤーズ" in r_name:
+        g_cls = "G2"
+    elif soup_p.select_one('.Icon_GradeType3') or "鳴尾記念" in r_name:
+        g_cls = "G3"
+    elif soup_p.select_one('.Icon_GradeType15') or "(L)" in r_name or "ラピスラズリ" in r_name or "りんくう" in r_name or "師走" in r_name:
+        g_cls = "OP"
+
+    if g_cls in ("G1", "G2", "G3") and f"({g_cls})" not in r_name:
+        r_name = f"{r_name}({g_cls})"
+    rcls, cbon = ("G1", 6.0) if g_cls == "G1" else ("G2", 4.5) if g_cls == "G2" else ("G3", 3.5) if g_cls == "G3" else ("OP", 2.5) if g_cls == "OP" else ("条件戦", 0.0)
 
     past_info = {}
     pat_h = re.finditer(r"([ァ-ヶー・ヴ]{2,16})(?:B|BL|Ｂ|ＢＬ)?\s+[^\n]+?\s*\([^)]+\)\s*(?:美浦|栗東|地方|海外)・[^\s]+(?:(?!美浦・|栗東・|地方・|海外・)[\s\S]){1,900}?\s+([牡牝セ]\d)\S*\s+(\S{2,8})\s+(\d{2}\.\d)", html_part)
@@ -196,6 +199,7 @@ for idx_b, blk in enumerate(valid_blks):
         continue
 
     tot = len(base_horses)
+    base_horses = [(wk if wk > 0 else (jra_waku(tot, um) if real_odds_map else 0), um, nm, od) for wk, um, nm, od in base_horses]
     for wk_o, uma, nm_o, od_o in base_horses:
         sa, jk, kn, avg_p = past_info.get(nm_o, pre_tr_info.get(nm_o, ("牡3", "", 55.0, 0.0)))
         od_val = real_odds_map.get(uma, od_o)
