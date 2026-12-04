@@ -116,12 +116,17 @@ for idx_b, blk in enumerate(valid_blks):
 
     real_odds_map = {}
     if odds_part:
-        o_flat = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', odds_part))
-        sec = o_flat.split("単勝・複勝", 1)[1] if "単勝・複勝" in o_flat else o_flat
-        for om in re.finditer(r'\b([1-8])\s+([1-9]|1[0-8])\s+[ァ-ヶー・A-Za-z0-9]{2,15}\s+(\d{1,3}\.\d)\b', sec):
-            u_no, o_v = int(om.group(2)), float(om.group(3))
-            if 1.1 <= o_v <= 999.9 and u_no not in real_odds_map:
-                real_odds_map[u_no] = o_v
+        import json as _js
+        try:
+            _jd = _js.loads(odds_part)
+            _tansho = _jd.get("data", {}).get("odds", {}).get("1", {})
+            for _k_u, _v_arr in _tansho.items():
+                if _k_u.isdigit() and isinstance(_v_arr, list) and _v_arr:
+                    _ov = float(_v_arr[0])
+                    if 1.0 <= _ov <= 999.9:
+                        real_odds_map[int(_k_u)] = _ov
+        except Exception:
+            pass
 
     flat = re.sub(r'\s+', ' ', html_part).strip()
     wt_m = re.search(r"天気[：:\s<>/a-zA-Z0-9=\"'-]{0,40}(晴|曇|雨|小雨|雪|小雪)", flat)
