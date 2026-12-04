@@ -62,7 +62,8 @@ def fetch_one_race(args):
         html_s = b1.decode("utf-8", errors="ignore") if ("馬名" in b1.decode("utf-8", errors="ignore") or "枠" in b1.decode("utf-8", errors="ignore")) else b1.decode("euc-jp", errors="ignore")
     except Exception:
         pass
-    if "HorseName" not in html_s and "Horse_Name" not in html_s:
+    if "Waku" not in html_s:
+
         try:
             u1b = f"https://race{d_c}netkeiba{d_c}com/race/shutuba{d_c}html?race_id={rid}"
             b1b = urllib.request.urlopen(urllib.request.Request(u1b, headers=hdr), timeout=10).read()
@@ -102,8 +103,8 @@ for idx_b, blk in enumerate(valid_blks):
             jk_el = tr.select_one('.Jockey a, .Jockey')
             jk_v = re.sub(r'\s+', '', jk_el.get_text()) if jk_el else ""
             pre_tr_info[nm] = (sa_m.group(1) if sa_m else "牡3", jk_v, float(kn_m.group(1)) if kn_m else 55.0, 0.0)
-            wk_el = tr.select_one('td[class^="Waku"]')
-            um_el = tr.select_one('td[class^="Umaban"]')
+            wk_el = tr.select_one('td[class*="Waku"]')
+            um_el = tr.select_one('td[class*="Umaban"]')
             od_el = tr.select_one('td.Popular span, td.Txt_R.Popular')
             wk_i = int(wk_el.get_text(strip=True)) if wk_el and wk_el.get_text(strip=True).isdigit() else 0
             um_i = int(um_el.get_text(strip=True)) if um_el and um_el.get_text(strip=True).isdigit() else 0
@@ -133,13 +134,15 @@ for idx_b, blk in enumerate(valid_blks):
     k_label = f"{int(kc[6:8])}回{place}{int(kc[8:10])}日"
 
     r_name = "一般戦"
-    rn_g = re.search(r'\b(J・GIII|J・GII|J・GI|J・G3|J・G2|J・G1|GIII|GII|GI|G3|G2|G1|L)\b\s*([^\s|<>]{2,22})', flat)
-    if not rn_g:
-        rn_g = re.search(r'(?!\d{1,2}R\b)([^\s|<>]{2,22})\s*[(（]?\b(J・GIII|J・GII|J・GI|J・G3|J・G2|J・G1|GIII|GII|GI|G3|G2|G1|L)\b[)）]?', flat)
-    if rn_g:
-        g_str, n_str = (rn_g.group(1), rn_g.group(2)) if "G" in rn_g.group(1) or rn_g.group(1) == "L" else (rn_g.group(2), rn_g.group(1))
-        n_str = n_str.strip("()（）")
-        r_name = f"{n_str}({g_str})"
+    h1_el = soup_p.select_one('.RaceName')
+    if h1_el:
+        r_name = re.sub(r'\s+', '', h1_el.get_text()).strip()
+    elif soup_p.title:
+        tm = re.search(r'^([^|｜\s]+)', soup_p.title.get_text(strip=True))
+        if tm:
+            r_name = tm.group(1)
+    if re.search(r'[a-z]{3,}', r_name):
+        r_name = "一般戦"
         if re.search(r'[a-z]{3,}', r_name): r_name = "特別登録"
     else:
         rn_c = re.search(r'(障害(?:\s*\d歳(?:以上)?)?\s*(?:未勝利|オープン|OP)|\d歳(?:以上)?\s*(?:新馬|未勝利|\d勝クラス|オープン)|[^\s|<>]{2,14}(?:特別|ステークス|賞|カップ|ハンデ|Ｓ|S))', flat)
