@@ -183,7 +183,7 @@ for idx_b, blk in enumerate(valid_blks):
 
     tot = len(base_horses)
     for wk_o, uma, nm_o, od_o in base_horses:
-        sa, jk, kn, avg_p = past_info.get(nm_o, ("牡3", "", 55.0, 0.0))
+        sa, jk, kn, avg_p = past_info.get(nm_o, pre_tr_info.get(nm_o, ("牡3", "", 55.0, 0.0)))
         od_val = real_odds_map.get(uma, od_o)
         if avg_p > 0:
             pos_ratio = (avg_p - 1.0) / max(1.0, float(tot - 1))
