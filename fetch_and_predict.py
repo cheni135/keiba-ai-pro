@@ -88,6 +88,7 @@ for idx_b, blk in enumerate(valid_blks):
     soup_p = BeautifulSoup(raw_html_p, "lxml")
     reg_raw_nms = []
     pre_tr_info = {}
+    tr_base_horses = []
     for tr in soup_p.select('tr.HorseList'):
         a_tag = tr.select_one('a[href*="/horse/"]')
         if not a_tag:
@@ -101,6 +102,14 @@ for idx_b, blk in enumerate(valid_blks):
             jk_el = tr.select_one('.Jockey a, .Jockey')
             jk_v = re.sub(r'\s+', '', jk_el.get_text()) if jk_el else ""
             pre_tr_info[nm] = (sa_m.group(1) if sa_m else "牡3", jk_v, float(kn_m.group(1)) if kn_m else 55.0, 0.0)
+            wk_el = tr.select_one('td[class^="Waku"]')
+            um_el = tr.select_one('td[class^="Umaban"]')
+            od_el = tr.select_one('td.Popular span, td.Txt_R.Popular')
+            wk_i = int(wk_el.get_text(strip=True)) if wk_el and wk_el.get_text(strip=True).isdigit() else 0
+            um_i = int(um_el.get_text(strip=True)) if um_el and um_el.get_text(strip=True).isdigit() else 0
+            od_f = float(od_el.get_text(strip=True)) if od_el and re.fullmatch(r'\d+\.\d', od_el.get_text(strip=True)) else 0.0
+            if 1 <= um_i <= 18:
+                tr_base_horses.append((wk_i, um_i, nm, od_f))
     html_part = soup_p.get_text(" ")
     odds_part = parts[1] if len(parts) > 1 else ""
 
@@ -176,6 +185,9 @@ for idx_b, blk in enumerate(valid_blks):
                 u_o = int(om.group(2))
                 if not any(x[1] == u_o for x in base_horses):
                     base_horses.append((int(om.group(1)), u_o, om.group(3), float(om.group(4))))
+    if not base_horses and tr_base_horses:
+    base_horses = tr_base_horses
+
     if not base_horses and reg_raw_nms:
         base_horses = [(0, i, n, 0.0) for i, n in enumerate(reg_raw_nms, 1)]
     if len(base_horses) < 2:
