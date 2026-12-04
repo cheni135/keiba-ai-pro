@@ -102,9 +102,9 @@ if "ホーム" in page_mode:
     import re
 st.markdown("#### 🏆 注目重賞 最新オッズ")
 cur_df = pd.read_csv("latest_races.csv") if os.path.exists("latest_races.csv") else all_df
-if "更新日時" in cur_df.columns and not cur_df.empty:
-        latest_ts = str(cur_df["更新日時"].max())[:10]
-        ts_df = cur_df[cur_df["更新日時"].astype(str).str.startswith(latest_ts)]
+    if "更新日時" in cur_df.columns and not cur_df.empty:
+        latest_ts = str(cur_df["更新日時"].max())
+        ts_df = cur_df[cur_df["更新日時"].astype(str) == latest_ts]
         if not ts_df.empty:
             cur_df = ts_df
     mains = cur_df[cur_df["クラス"].isin(["G1", "G2", "G3"])]
