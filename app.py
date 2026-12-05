@@ -807,32 +807,41 @@ else:
     st.markdown(f"<div style='font-size:15px;font-weight:bold;color:#f8fafc;background:#1e293b;padding:8px 12px;border-radius:8px;border-left:4px solid #38bdf8;margin:4px 0 8px 0;'>📍 {sk} {sr}</div>", unsafe_allow_html=True)
     rdf = sdf.query("レース == @sr").sort_values("馬番").copy()
 
-    rb = rdf.sort_values("能力スコア", ascending=False)
-    avg_sc_r = float(rdf["能力スコア"].mean()) if not rdf.empty else 50.0
-    low_cut_r = float(rdf["能力スコア"].quantile(0.30)) if len(rdf) >= 5 else 45.0
+    rdf["_pop_r"] = rdf["単勝オッズ"].rank(method="min", ascending=True)
+    rb = rdf.sort_values("能力スコア", ascending=False).reset_index(drop=True)
+    avg_sc_r = float(rb["能力スコア"].mean()) if not rb.empty else 50.0
+    low_cut_r = float(rb["能力スコア"].quantile(0.25)) if len(rb) >= 5 else 45.0
     amap = {}
     ana_cnt, ren_cnt, chk_cnt = 0, 0, 0
-    for rk_i, (_, rr) in enumerate(rb.iterrows()):
+    for rk_i, rr in rb.iterrows():
         u_id = int(rr["馬番"])
-        sc_v = float(rr.get("能力スコア", 0))
+        sc_v = float(rr.get("能力スコア", 50))
         ev_v = float(rr.get("期待値スコア", 0))
         od_v = float(rr.get("単勝オッズ", 99))
+        t3_v = float(rr.get("AI予測3着内率", 10))
+        pop_r = float(rr.get("_pop_r", rk_i + 1))
+        wk_tenkai = float(rr.get("枠順展開適合", 50))
+        jk_syobu = float(rr.get("厩舎騎手勝負度", 50))
+        has_sign = pd.notna(rr.get("激変サイン")) and str(rr.get("激変サイン")).strip() != ""
+        mkt_place_p = min(75.0, (100.0 / max(1.2, od_v)) * 2.6 + 5.0)
+        ana_pts = int(pop_r - (rk_i + 1) >= 2) + int(wk_tenkai >= 54.0 or has_sign) + int(jk_syobu >= 54.0) + int(ev_v >= 95.0 or t3_v > mkt_place_p)
+        has_good_cond = (wk_tenkai >= 54.0) or (jk_syobu >= 55.0) or has_sign or (ev_v >= 85.0) or (pop_r - (rk_i + 1) >= 3)
         if rk_i == 0:
             amap[u_id] = "◎"
         elif rk_i == 1:
             amap[u_id] = "○"
         elif rk_i == 2:
             amap[u_id] = "▲"
-        elif 10.0 <= od_v <= 60.0 and ev_v >= 120.0 and ana_cnt < 3:
+        elif 3 <= rk_i <= 9 and 8.0 <= od_v <= 80.0 and ana_pts >= 2 and ana_cnt < 2:
             amap[u_id] = "穴"
             ana_cnt += 1
-        elif (ren_cnt == 0 or (sc_v >= avg_sc_r and ev_v >= 90.0)) and ren_cnt < 3:
+        elif (ren_cnt == 0 or (sc_v >= avg_sc_r and ev_v >= 85.0)) and ren_cnt < 3:
             amap[u_id] = "△"
             ren_cnt += 1
-        elif ev_v >= 105.0 and od_v < 45.0 and chk_cnt < 2:
-            amap[u_id] = "✓"
+        elif (ev_v >= 98.0 or has_sign or wk_tenkai >= 56.0) and od_v < 50.0 and chk_cnt < 2:
+            amap[u_id] = "☆"
             chk_cnt += 1
-        elif (od_v < 8.0 and ev_v < 75.0) or (sc_v <= low_cut_r and ev_v < 80.0):
+        elif not has_good_cond and ((od_v < 7.0 and ev_v < 72.0) or (sc_v <= low_cut_r and ev_v < 75.0)):
             amap[u_id] = "消"
         else:
             amap[u_id] = ""
