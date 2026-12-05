@@ -278,7 +278,7 @@ race_mean_kn = df.groupby(["開催", "レース番号"])["斤量"].transform(lam
 rel_kn_adv = (race_mean_kn - kn_arr) * 1.8 + gen_kg * 1.2
 
 cond_synergy = interact_bonus * 1.35 + rel_kn_adv
-df["激変サイン"] = np.where((interact_bonus >= 4.5) & (rel_kn_adv >= 2.5), "展開利×軽斤量", np.where(gen_kg >= 2.0, f"減量{int(gen_kg)}kg利", np.where(interact_bonus >= 5.5, "展開・枠順利", "")))
+df["激変サイン"] = np.where((interact_bonus >= 4.5) & (rel_kn_adv >= 2.5), "展開利×軽斤量", np.where(gen_kg >= 4.0, "減量4kg利", np.where(gen_kg >= 3.0, "減量3kg利", np.where(gen_kg >= 2.0, "減量2kg利", np.where(interact_bonus >= 5.5, "展開・枠順利", "")))))
 df["不利補正値"] = np.round(np.maximum(0.0, cond_synergy), 1)
 
 df["着順着差指数"] = np.round(np.clip(base_mkt + np.maximum(0.0, cond_synergy) * 0.45, 22, 95), 1)
