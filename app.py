@@ -538,6 +538,37 @@ elif "AI検証" in page_mode:
             st.warning(" / ".join(rev_msgs))
         st.markdown(f"<table style='width:100%;border-collapse:collapse;font-size:12px;background:#0f172a;border-radius:8px;'><tr style='background:#1e293b;color:#94a3b8;'><th style='text-align:left;padding:6px;'>スコア帯</th><th style='text-align:right;padding:6px;'>頭数</th><th style='text-align:right;padding:6px;'>実勝率</th><th style='text-align:right;padding:6px;'>3着内率</th></tr>{sc_rows}</table>", unsafe_allow_html=True)
 
+        st.markdown("#### ⚖️ ⑦ 評価項目6種の重要度・寄与度分析")
+        feat_defs = [("着順着差", "着順着差指数", "35%"), ("ラップ", "ラップタイム指数", "22%"), ("厩舎・騎手", "厩舎騎手勝負度", "16%"), ("枠順・展開", "枠順展開適合", "12%"), ("調教", "調教指数", "8%"), ("血統", "血統適性", "7%")]
+        imp_rows = ""
+        for f_lbl, f_col, cur_w in feat_defs:
+            if f_col in vdf.columns:
+                fv = pd.to_numeric(vdf[f_col], errors="coerce").fillna(50.0).values
+                if np.std(fv) > 0 and np.std(y_win) > 0:
+                    corr_w = round(float(np.corrcoef(fv, y_win)[0, 1]), 3)
+                    corr_f = round(float(np.corrcoef(fv, fuk_arr)[0, 1]), 3)
+                else:
+                    corr_w, corr_f = 0.0, 0.0
+                top_q = fv >= np.percentile(fv, 80)
+                top_wr = round(float(np.mean(y_win[top_q])) * 100, 1) if np.any(top_q) else 0.0
+                c_col = "#4ade80" if corr_w >= 0.12 else ("#fb7185" if corr_w < 0.05 else "#fbbf24")
+                imp_rows += f"<tr style='border-bottom:1px solid #334155;color:#f8fafc;'><td style='padding:6px;font-weight:bold;'>{f_lbl}</td><td style='text-align:right;padding:6px;'>{cur_w}</td><td style='text-align:right;padding:6px;color:{c_col};font-weight:bold;'>{corr_w:+.3f}</td><td style='text-align:right;padding:6px;'>{corr_f:+.3f}</td><td style='text-align:right;padding:6px;color:#38bdf8;'>{top_wr}%</td></tr>"
+        st.markdown(f"<table style='width:100%;border-collapse:collapse;font-size:12px;background:#0f172a;color:#f8fafc;border-radius:8px;'><tr style='background:#1e293b;color:#94a3b8;'><th style='text-align:left;padding:6px;'>評価項目</th><th style='text-align:right;padding:6px;'>現配点</th><th style='text-align:right;padding:6px;'>1着相関</th><th style='text-align:right;padding:6px;'>3着相関</th><th style='text-align:right;padding:6px;'>上位20%勝率</th></tr>{imp_rows}</table>", unsafe_allow_html=True)
+
+        st.markdown("#### 🏟️ ⑧ コース・距離別 AI性能分析（◎基準）")
+        hon_df = vdf[vdf["_ai"] == "◎"]
+        cond_rows = ""
+        cond_groups = [("芝", hon_df[hon_df["馬場"] == "芝"]), ("ダート", hon_df[hon_df["馬場"] == "ダート"]), ("短距離(〜1400)", hon_df[pd.to_numeric(hon_df["距離"], errors="coerce") <= 1400]), ("マイル(1600)", hon_df[pd.to_numeric(hon_df["距離"], errors="coerce") == 1600]), ("中長距離(1800〜)", hon_df[pd.to_numeric(hon_df["距離"], errors="coerce") >= 1800])]
+        for c_lbl, c_sub in cond_groups:
+            if not c_sub.empty:
+                c_n = len(c_sub)
+                cw = round(float(c_sub["1着"].mean()) * 100, 1)
+                cf = round(float(c_sub["3着内"].mean()) * 100, 1)
+                croi = round(float(c_sub["単勝払戻"].mean()), 1)
+                rc_col = "#4ade80" if croi >= 100 else "#fb7185"
+                cond_rows += f"<tr style='border-bottom:1px solid #334155;color:#f8fafc;'><td style='padding:6px;font-weight:bold;'>{c_lbl}</td><td style='text-align:right;padding:6px;'>{c_n}R</td><td style='text-align:right;padding:6px;'>{cw}%</td><td style='text-align:right;padding:6px;'>{cf}%</td><td style='text-align:right;padding:6px;color:{rc_col};font-weight:bold;'>{croi}%</td></tr>"
+        st.markdown(f"<table style='width:100%;border-collapse:collapse;font-size:12px;background:#0f172a;color:#f8fafc;border-radius:8px;'><tr style='background:#1e293b;color:#94a3b8;'><th style='text-align:left;padding:6px;'>条件</th><th style='text-align:right;padding:6px;'>対象R</th><th style='text-align:right;padding:6px;'>◎勝率</th><th style='text-align:right;padding:6px;'>◎3着内</th><th style='text-align:right;padding:6px;'>◎単回収</th></tr>{cond_rows}</table>", unsafe_allow_html=True)
+
 
 else:
     import re
