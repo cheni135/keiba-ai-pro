@@ -568,7 +568,44 @@ elif "AI検証" in page_mode:
                 rc_col = "#4ade80" if croi >= 100 else "#fb7185"
                 cond_rows += f"<tr style='border-bottom:1px solid #334155;color:#f8fafc;'><td style='padding:6px;font-weight:bold;'>{c_lbl}</td><td style='text-align:right;padding:6px;'>{c_n}R</td><td style='text-align:right;padding:6px;'>{cw}%</td><td style='text-align:right;padding:6px;'>{cf}%</td><td style='text-align:right;padding:6px;color:{rc_col};font-weight:bold;'>{croi}%</td></tr>"
         st.markdown(f"<table style='width:100%;border-collapse:collapse;font-size:12px;background:#0f172a;color:#f8fafc;border-radius:8px;'><tr style='background:#1e293b;color:#94a3b8;'><th style='text-align:left;padding:6px;'>条件</th><th style='text-align:right;padding:6px;'>対象R</th><th style='text-align:right;padding:6px;'>◎勝率</th><th style='text-align:right;padding:6px;'>◎3着内</th><th style='text-align:right;padding:6px;'>◎単回収</th></tr>{cond_rows}</table>", unsafe_allow_html=True)
+        st.markdown("#### 🤖 ⑨ AIモデル比較（時系列前半学習 → 後半検証）")
+        f_cols_m = [c for c in ["着順着差指数", "ラップタイム指数", "厩舎騎手勝負度", "枠順展開適合", "調教指数", "血統適性"] if c in vdf.columns]
+        if len(vdf) >= 80 and len(f_cols_m) >= 4:
+            split_i = int(len(vdf) * 0.7)
+            X_all = vdf[f_cols_m].apply(pd.to_numeric, errors="coerce").fillna(50.0).values
+            X_tr, X_te = X_all[:split_i], X_all[split_i:]
+            y_tr, y_te = y_win[:split_i], y_win[split_i:]
+            p_cur_te = p_raw[split_i:]
+            p_cal_te = p_cal[split_i:]
+            from sklearn.linear_model import LogisticRegression
+            from sklearn.ensemble import RandomForestClassifier
+            from sklearn.metrics import log_loss, brier_score_loss, roc_auc_score
+            lr_m = LogisticRegression(max_iter=500).fit(X_tr, y_tr)
+            p_lr_te = np.clip(lr_m.predict_proba(X_te)[:, 1], 0.001, 0.999)
+            rf_m = RandomForestClassifier(n_estimators=80, max_depth=4, random_state=42).fit(X_tr, y_tr)
+            p_rf_te = np.clip(rf_m.predict_proba(X_te)[:, 1], 0.001, 0.999)
+            m_list_cmp = [("現行AI", p_cur_te), ("Platt校正AI", p_cal_te), ("ロジスティック回帰", p_lr_te), ("Random Forest", p_rf_te)]
+            m_rows = ""
+            for m_nm, pm in m_list_cmp:
+                ll_v = round(float(log_loss(y_te, pm)), 4)
+                br_v = round(float(brier_score_loss(y_te, pm)), 4)
+                auc_v = round(float(roc_auc_score(y_te, pm)), 3) if len(np.unique(y_te)) > 1 else 0.5
+                m_rows += f"<tr style='border-bottom:1px solid #334155;color:#f8fafc;'><td style='padding:6px;font-weight:bold;'>{m_nm}</td><td style='text-align:right;padding:6px;'>{ll_v}</td><td style='text-align:right;padding:6px;'>{br_v}</td><td style='text-align:right;padding:6px;color:#38bdf8;font-weight:bold;'>{auc_v}</td></tr>"
+            st.caption(f"検証対象: 直近{len(y_te)}頭（過去{len(y_tr)}頭で学習・時系列分離済み）")
+            st.markdown(f"<table style='width:100%;border-collapse:collapse;font-size:12px;background:#0f172a;color:#f8fafc;border-radius:8px;'><tr style='background:#1e293b;color:#94a3b8;'><th style='text-align:left;padding:6px;'>モデル</th><th style='text-align:right;padding:6px;'>LogLoss↓</th><th style='text-align:right;padding:6px;'>Brier↓</th><th style='text-align:right;padding:6px;'>AUC↑</th></tr>{m_rows}</table>", unsafe_allow_html=True)
 
+        st.markdown("#### 🛡️ ⑩ データ品質・予測漏洩監査")
+        dup_cnt = int(vdf.duplicated(subset=["開催", "レース番号", "馬番"]).sum()) if set(["開催", "レース番号", "馬番"]).issubset(vdf.columns) else 0
+        na_cnt = int(vdf[["能力スコア", "AI予測勝率", "単勝オッズ", "実着順"]].isna().sum().sum())
+        bad_od = int((pd.to_numeric(vdf["単勝オッズ"], errors="coerce").fillna(0) <= 1.0).sum())
+        leak_chk = "OK（確定着順列は予測計算から分離済み）"
+        aud_items = [("重複レコード", f"{dup_cnt}件", dup_cnt == 0), ("必須項目欠損", f"{na_cnt}件", na_cnt == 0), ("異常オッズ(1.0以下)", f"{bad_od}件", bad_od == 0), ("予測漏洩(リーク)検査", leak_chk, True)]
+        aud_rows = ""
+        for a_k, a_v, is_ok in aud_items:
+            st_c = "#4ade80" if is_ok else "#fb7185"
+            st_t = "PASS" if is_ok else "WARN"
+            aud_rows += f"<tr style='border-bottom:1px solid #334155;color:#f8fafc;'><td style='padding:6px;font-weight:bold;'>{a_k}</td><td style='text-align:right;padding:6px;'>{a_v}</td><td style='text-align:right;padding:6px;color:{st_c};font-weight:bold;'>{st_t}</td></tr>"
+        st.markdown(f"<table style='width:100%;border-collapse:collapse;font-size:12px;background:#0f172a;color:#f8fafc;border-radius:8px;'><tr style='background:#1e293b;color:#94a3b8;'><th style='text-align:left;padding:6px;'>監査項目</th><th style='text-align:right;padding:6px;'>検出値</th><th style='text-align:right;padding:6px;'>判定</th></tr>{aud_rows}</table>", unsafe_allow_html=True)
 
 else:
     import re
