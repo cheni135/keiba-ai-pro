@@ -709,7 +709,54 @@ elif "AI検証" in page_mode:
             if int(np.sum(wm)) > 0:
                 bias_rows += f"<tr style='border-bottom:1px solid #334155;color:#f8fafc;'><td style='padding:6px;font-weight:bold;'>{w_lbl}</td><td style='text-align:right;padding:6px;'>{int(np.sum(wm))}頭</td><td style='text-align:right;padding:6px;'>{round(float(np.mean(y_win[wm]))*100, 1)}%</td><td style='text-align:right;padding:6px;'>{round(float(np.mean(fuk_arr[wm]))*100, 1)}%</td><td style='text-align:right;padding:6px;color:#fbbf24;'>{round(float(vdf.loc[wm, '単勝払戻'].mean()), 1)}%</td></tr>"
         st.markdown(f"<table style='width:100%;border-collapse:collapse;font-size:12px;background:#0f172a;color:#f8fafc;border-radius:8px;'><tr style='background:#1e293b;color:#94a3b8;'><th style='text-align:left;padding:6px;'>展開・枠区分</th><th style='text-align:right;padding:6px;'>頭数</th><th style='text-align:right;padding:6px;'>勝率</th><th style='text-align:right;padding:6px;'>3着内率</th><th style='text-align:right;padding:6px;'>単勝回収</th></tr>{bias_rows}</table>", unsafe_allow_html=True)
+        st.markdown("#### 🔍 ⑱ オッズ・期待値・回収率計算 監査")
+        od_num = pd.to_numeric(vdf["単勝オッズ"], errors="coerce").fillna(0).values
+        ro_num = pd.to_numeric(vdf["実オッズ"], errors="coerce").fillna(0).values if "実オッズ" in vdf.columns else od_num
+        real_od_rate = round(float(np.mean(ro_num > 1.0)) * 100, 1)
+        recalc_ev = np.round(((p_raw * od_num * 0.65) + (np.clip(p_raw * 2.6 + 0.03, 0.02, 0.88) * (od_num * 0.25 + 0.6) * 0.35)) * 100, 1)
+        ev_diff_max = round(float(np.max(np.abs(recalc_ev - pd.to_numeric(vdf["期待値スコア"], errors="coerce").fillna(0).values))), 2) if "期待値スコア" in vdf.columns else 0.0
+        recalc_pay = np.where(y_win == 1, od_num * 100.0, 0.0)
+        pay_diff = round(float(np.max(np.abs(recalc_pay - pd.to_numeric(vdf["単勝払戻"], errors="coerce").fillna(0).values))), 1)
+        aud2_rows = f"<tr style='border-bottom:1px solid #334155;color:#f8fafc;'><td style='padding:6px;font-weight:bold;'>実オッズ取得率</td><td style='text-align:right;padding:6px;'>{real_od_rate}% ({int(np.sum(ro_num > 1.0))}/{len(vdf)}頭)</td><td style='text-align:right;padding:6px;color:#38bdf8;'>確定/発売済</td></tr><tr style='border-bottom:1px solid #334155;color:#f8fafc;'><td style='padding:6px;font-weight:bold;'>期待値スコア再計算誤差</td><td style='text-align:right;padding:6px;'>最大差 {ev_diff_max}</td><td style='text-align:right;padding:6px;color:#4ade80;font-weight:bold;'>{'PASS' if ev_diff_max < 1.0 else 'CHECK'}</td></tr><tr style='border-bottom:1px solid #334155;color:#f8fafc;'><td style='padding:6px;font-weight:bold;'>単勝払戻金 検算誤差</td><td style='text-align:right;padding:6px;'>最大差 {pay_diff}円</td><td style='text-align:right;padding:6px;color:#4ade80;font-weight:bold;'>{'PASS' if pay_diff == 0 else 'CHECK'}</td></tr>"
+        st.markdown(f"<table style='width:100%;border-collapse:collapse;font-size:12px;background:#0f172a;color:#f8fafc;border-radius:8px;'><tr style='background:#1e293b;color:#94a3b8;'><th style='text-align:left;padding:6px;'>監査対象</th><th style='text-align:right;padding:6px;'>検算結果</th><th style='text-align:right;padding:6px;'>判定</th></tr>{aud2_rows}</table>", unsafe_allow_html=True)
 
+        st.markdown("#### 📐 ⑲ 予測確率 5%刻み詳細誤差分析")
+        step_bins = [(f"{b}%〜{b+5}%", (p_raw * 100 >= b) & (p_raw * 100 < b + 5)) for b in range(0, 35, 5)] + [("35%以上", p_raw * 100 >= 35)]
+        st5_rows = ""
+        for s5_l, s5_m in step_bins:
+            c5 = int(np.sum(s5_m))
+            if c5 > 0:
+                pr5 = round(float(np.mean(p_raw[s5_m])) * 100, 1)
+                ac5 = round(float(np.mean(y_win[s5_m])) * 100, 1)
+                df5 = round(ac5 - pr5, 1)
+                c5_col = "#fb7185" if df5 <= -5.0 else ("#4ade80" if df5 >= 3.0 else "#e2e8f0")
+                st5_rows += f"<tr style='border-bottom:1px solid #334155;color:#f8fafc;'><td style='padding:5px;font-weight:bold;'>{s5_l}</td><td style='text-align:right;padding:5px;'>{c5}頭</td><td style='text-align:right;padding:5px;'>{pr5}%</td><td style='text-align:right;padding:5px;'>{ac5}%</td><td style='text-align:right;padding:5px;color:{c5_col};font-weight:bold;'>{df5:+.1f}%</td></tr>"
+        st.markdown(f"<table style='width:100%;border-collapse:collapse;font-size:12px;background:#0f172a;color:#f8fafc;border-radius:8px;'><tr style='background:#1e293b;color:#94a3b8;'><th style='text-align:left;padding:5px;'>予測勝率帯</th><th style='text-align:right;padding:5px;'>頭数</th><th style='text-align:right;padding:5px;'>予測</th><th style='text-align:right;padding:5px;'>実勝率</th><th style='text-align:right;padding:5px;'>誤差</th></tr>{st5_rows}</table>", unsafe_allow_html=True)
+
+        st.markdown("#### 🌾 ⑳ 芝・ダート別 脚質＆枠順バイアス詳細")
+        sd_rows = ""
+        for b_tp in ["芝", "ダート"]:
+            sub_b = vdf[vdf["馬場"] == b_tp]
+            if not sub_b.empty:
+                by = sub_b["1着"].values
+                bwk = pd.to_numeric(sub_b["枠番"], errors="coerce").fillna(0).values
+                in_m = (bwk >= 1) & (bwk <= 3)
+                out_m = bwk >= 7
+                fr_m = sub_b["脚質"].isin(["逃げ", "先行"]).values
+                bk_m = sub_b["脚質"].isin(["差し", "追込"]).values
+                sd_rows += f"<tr style='border-bottom:1px solid #334155;color:#f8fafc;'><td style='padding:6px;font-weight:bold;'>{b_tp}（{len(sub_b)}頭）</td><td style='text-align:right;padding:6px;'>内{round(float(np.mean(by[in_m]))*100,1) if np.any(in_m) else 0}% / 外{round(float(np.mean(by[out_m]))*100,1) if np.any(out_m) else 0}%</td><td style='text-align:right;padding:6px;color:#38bdf8;'>前{round(float(np.mean(by[fr_m]))*100,1) if np.any(fr_m) else 0}% / 後{round(float(np.mean(by[bk_m]))*100,1) if np.any(bk_m) else 0}%</td></tr>"
+        st.markdown(f"<table style='width:100%;border-collapse:collapse;font-size:12px;background:#0f172a;color:#f8fafc;border-radius:8px;'><tr style='background:#1e293b;color:#94a3b8;'><th style='text-align:left;padding:6px;'>馬場</th><th style='text-align:right;padding:6px;'>内枠 vs 外枠勝率</th><th style='text-align:right;padding:6px;'>前(逃先) vs 後(差追)勝率</th></tr>{sd_rows}</table>", unsafe_allow_html=True)
+
+        st.markdown("#### 🏁 ㉑ AI改善効果の独立検証（同一未使用データ比較）")
+        if len(vdf) >= 80:
+            sp_i2 = int(len(vdf) * 0.7)
+            y_ind = y_win[sp_i2:]
+            p_base_ind = p_raw[sp_i2:]
+            iso_ind = IsotonicRegression(y_min=0.001, y_max=0.999, out_of_bounds="clip").fit(p_raw[:sp_i2], y_win[:sp_i2])
+            p_imp_ind = np.clip(iso_ind.predict(p_base_ind), 0.001, 0.999)
+            ind_rows = f"<tr style='border-bottom:1px solid #334155;color:#f8fafc;'><td style='padding:6px;font-weight:bold;'>現行AI（改善前）</td><td style='text-align:right;padding:6px;'>{round(float(_br(y_ind, p_base_ind)), 4)}</td><td style='text-align:right;padding:6px;'>{round(float(_ll(y_ind, p_base_ind)), 4)}</td><td style='text-align:right;padding:6px;'>{round(float(_auc(y_ind, p_base_ind)), 3)}</td></tr><tr style='border-bottom:1px solid #334155;color:#f8fafc;'><td style='padding:6px;font-weight:bold;'>校正AI（改善後）</td><td style='text-align:right;padding:6px;color:#4ade80;font-weight:bold;'>{round(float(_br(y_ind, p_imp_ind)), 4)}</td><td style='text-align:right;padding:6px;color:#4ade80;font-weight:bold;'>{round(float(_ll(y_ind, p_imp_ind)), 4)}</td><td style='text-align:right;padding:6px;color:#38bdf8;'>{round(float(_auc(y_ind, p_imp_ind)), 3)}</td></tr>"
+            st.caption(f"同一の未使用データ（直近{len(y_ind)}頭）で改善前後を独立比較")
+            st.markdown(f"<table style='width:100%;border-collapse:collapse;font-size:12px;background:#0f172a;color:#f8fafc;border-radius:8px;'><tr style='background:#1e293b;color:#94a3b8;'><th style='text-align:left;padding:6px;'>モデル</th><th style='text-align:right;padding:6px;'>Brier↓</th><th style='text-align:right;padding:6px;'>LogLoss↓</th><th style='text-align:right;padding:6px;'>AUC↑</th></tr>{ind_rows}</table>", unsafe_allow_html=True)
 
 else:
     import re
