@@ -492,6 +492,52 @@ elif "AI検証" in page_mode:
                     low_tags = [k for k, col_n in f_cols if col_n in vdf.columns and not hon_ok.empty and float(fr.get(col_n, 0)) <= float(hon_ok[col_n].mean()) - 2.0]
                     tag_s = "・".join(low_tags) if low_tags else "展開・ペース不向き"
                     st.markdown(f"<div style='background:#0f172a;border-left:3px solid #fb7185;padding:6px 8px;border-radius:5px;margin-bottom:4px;font-size:11.5px;color:#f8fafc;'><div style='color:#94a3b8;font-size:10.5px;'>{fr['開催']} {fr['レース']} ｜ 結果 <b style='color:#fb7185;'>{int(fr['実着順'])}着</b></div><div>◎{int(fr['馬番'])}{fr['馬名']}（単勝{fr['単勝オッズ']}倍）→ 弱点要因：<b style='color:#fbbf24;'>{tag_s}</b></div></div>", unsafe_allow_html=True)
+        st.markdown("#### 🎯 ⑤ 予測勝率の自動校正（Platt Scaling 検証）")
+        p_raw = np.clip(pd.to_numeric(vdf["AI予測勝率"], errors="coerce").fillna(5.0).values / 100.0, 0.001, 0.999)
+        y_win = vdf["1着"].values.astype(float)
+        logit_p = np.log(p_raw / (1.0 - p_raw))
+        a_cal, b_cal = 1.0, 0.0
+        for _ in range(120):
+            z = np.clip(a_cal * logit_p + b_cal, -15, 15)
+            pr = 1.0 / (1.0 + np.exp(-z))
+            err = pr - y_win
+            a_cal -= 0.05 * float(np.mean(err * logit_p))
+            b_cal -= 0.05 * float(np.mean(err))
+        p_cal = 1.0 / (1.0 + np.exp(-np.clip(a_cal * logit_p + b_cal, -15, 15)))
+        brier_before = round(float(np.mean((p_raw - y_win) ** 2)), 4)
+        brier_after = round(float(np.mean((p_cal - y_win) ** 2)), 4)
+        st.caption(f"校正前 Brier Score: {brier_before} → 校正後(Platt): {brier_after}（数値が低いほど確率精度が高い）")
+        cal_bins = [("30%以上", p_raw >= 0.30), ("20〜30%", (p_raw >= 0.20) & (p_raw < 0.30)), ("10〜20%", (p_raw >= 0.10) & (p_raw < 0.20)), ("5〜10%", (p_raw >= 0.05) & (p_raw < 0.10)), ("5%未満", p_raw < 0.05)]
+        cal_rows = ""
+        for b_lbl, msk in cal_bins:
+            cnt_b = int(np.sum(msk))
+            if cnt_b > 0:
+                avg_pred = round(float(np.mean(p_raw[msk])) * 100, 1)
+                avg_act = round(float(np.mean(y_win[msk])) * 100, 1)
+                avg_cal = round(float(np.mean(p_cal[msk])) * 100, 1)
+                gap_v = round(avg_act - avg_pred, 1)
+                g_col = "#fb7185" if gap_v <= -5.0 else ("#4ade80" if gap_v >= 3.0 else "#e2e8f0")
+                cal_rows += f"<tr style='border-bottom:1px solid #334155;'><td style='padding:6px;font-weight:bold;'>{b_lbl}</td><td style='text-align:right;padding:6px;'>{cnt_b}頭</td><td style='text-align:right;padding:6px;'>{avg_pred}%</td><td style='text-align:right;padding:6px;font-weight:bold;'>{avg_act}%</td><td style='text-align:right;padding:6px;color:{g_col};font-weight:bold;'>{gap_v:+.1f}%</td><td style='text-align:right;padding:6px;color:#38bdf8;font-weight:bold;'>{avg_cal}%</td></tr>"
+        st.markdown(f"<table style='width:100%;border-collapse:collapse;font-size:12px;background:#0f172a;border-radius:8px;'><tr style='background:#1e293b;color:#94a3b8;'><th style='text-align:left;padding:6px;'>予測勝率帯</th><th style='text-align:right;padding:6px;'>頭数</th><th style='text-align:right;padding:6px;'>予測平均</th><th style='text-align:right;padding:6px;'>実際勝率</th><th style='text-align:right;padding:6px;'>ズレ</th><th style='text-align:right;padding:6px;'>校正後</th></tr>{cal_rows}</table>", unsafe_allow_html=True)
+
+        st.markdown("#### 📊 ⑥ 能力スコアの妥当性検証（逆転現象チェック）")
+        sc_arr = pd.to_numeric(vdf["能力スコア"], errors="coerce").fillna(50.0).values
+        fuk_arr = vdf["3着内"].values.astype(float)
+        sc_bins = [("75点以上", sc_arr >= 75), ("70〜74.9点", (sc_arr >= 70) & (sc_arr < 75)), ("65〜69.9点", (sc_arr >= 65) & (sc_arr < 70)), ("60〜64.9点", (sc_arr >= 60) & (sc_arr < 65)), ("60点未満", sc_arr < 60)]
+        sc_rows, prev_wr, rev_msgs = "", None, []
+        for s_lbl, smsk in sc_bins:
+            cnt_s = int(np.sum(smsk))
+            if cnt_s > 0:
+                sw_r = round(float(np.mean(y_win[smsk])) * 100, 1)
+                sf_r = round(float(np.mean(fuk_arr[smsk])) * 100, 1)
+                if prev_wr is not None and sw_r > prev_wr and cnt_s >= 5:
+                    rev_msgs.append(f"逆転検出: {s_lbl}(勝率{sw_r}%) が上位帯({prev_wr}%)を上回っています")
+                prev_wr = sw_r
+                sc_rows += f"<tr style='border-bottom:1px solid #334155;'><td style='padding:6px;font-weight:bold;'>{s_lbl}</td><td style='text-align:right;padding:6px;'>{cnt_s}頭</td><td style='text-align:right;padding:6px;font-weight:bold;color:#fbbf24;'>{sw_r}%</td><td style='text-align:right;padding:6px;'>{sf_r}%</td></tr>"
+        if rev_msgs:
+            st.warning(" / ".join(rev_msgs))
+        st.markdown(f"<table style='width:100%;border-collapse:collapse;font-size:12px;background:#0f172a;border-radius:8px;'><tr style='background:#1e293b;color:#94a3b8;'><th style='text-align:left;padding:6px;'>スコア帯</th><th style='text-align:right;padding:6px;'>頭数</th><th style='text-align:right;padding:6px;'>実勝率</th><th style='text-align:right;padding:6px;'>3着内率</th></tr>{sc_rows}</table>", unsafe_allow_html=True)
+
 
 else:
     import re
