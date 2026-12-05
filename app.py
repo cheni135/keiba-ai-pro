@@ -606,7 +606,7 @@ elif "AI検証" in page_mode:
             st_t = "PASS" if is_ok else "WARN"
             aud_rows += f"<tr style='border-bottom:1px solid #334155;color:#f8fafc;'><td style='padding:6px;font-weight:bold;'>{a_k}</td><td style='text-align:right;padding:6px;'>{a_v}</td><td style='text-align:right;padding:6px;color:{st_c};font-weight:bold;'>{st_t}</td></tr>"
         st.markdown(f"<table style='width:100%;border-collapse:collapse;font-size:12px;background:#0f172a;color:#f8fafc;border-radius:8px;'><tr style='background:#1e293b;color:#94a3b8;'><th style='text-align:left;padding:6px;'>監査項目</th><th style='text-align:right;padding:6px;'>検出値</th><th style='text-align:right;padding:6px;'>判定</th></tr>{aud_rows}</table>", unsafe_allow_html=True)
-        st.markdown("#### 📈 ⑪ STEP 11：校正手法比較（Platt vs Isotonic）＆ 信頼度曲線")
+        st.markdown("#### 📈 ⑪ 校正手法比較（Platt vs Isotonic）＆ 信頼度曲線")
         from sklearn.isotonic import IsotonicRegression
         from sklearn.metrics import log_loss as _ll, brier_score_loss as _br, roc_auc_score as _auc
         iso_m = IsotonicRegression(y_min=0.001, y_max=0.999, out_of_bounds="clip").fit(p_raw, y_win)
@@ -616,7 +616,7 @@ elif "AI検証" in page_mode:
             cal_cmp_rows += f"<tr style='border-bottom:1px solid #334155;color:#f8fafc;'><td style='padding:6px;font-weight:bold;'>{c_nm}</td><td style='text-align:right;padding:6px;'>{round(float(_br(y_win, cp)), 4)}</td><td style='text-align:right;padding:6px;'>{round(float(_ll(y_win, cp)), 4)}</td><td style='text-align:right;padding:6px;color:#38bdf8;'>{round(float(np.mean(cp[p_raw >= 0.30]))*100, 1) if np.any(p_raw >= 0.30) else 0.0}%</td></tr>"
         st.markdown(f"<table style='width:100%;border-collapse:collapse;font-size:12px;background:#0f172a;color:#f8fafc;border-radius:8px;'><tr style='background:#1e293b;color:#94a3b8;'><th style='text-align:left;padding:6px;'>校正手法</th><th style='text-align:right;padding:6px;'>Brier↓</th><th style='text-align:right;padding:6px;'>LogLoss↓</th><th style='text-align:right;padding:6px;'>30%↑帯補正値</th></tr>{cal_cmp_rows}</table>", unsafe_allow_html=True)
 
-        st.markdown("#### 🔬 ⑫ STEP 12：AUC異常検証（全体 vs レース内順位識別力）")
+        st.markdown("#### 🔬 ⑫ AUC異常検証（全体 vs レース内順位識別力）")
         race_aucs, inv_cnt, tot_r_cnt = [], 0, 0
         for _, rg in vdf.groupby(["開催", "レース番号"]):
             ry = rg["1着"].values
@@ -632,7 +632,7 @@ elif "AI検証" in page_mode:
         inv_rate = round(inv_cnt / max(1, tot_r_cnt) * 100, 1)
         auc_rows = f"<tr style='border-bottom:1px solid #334155;color:#f8fafc;'><td style='padding:6px;font-weight:bold;'>全頭横断 AUC（現行勝率）</td><td style='text-align:right;padding:6px;'>{all_auc_v}</td><td style='text-align:right;padding:6px;color:#fbbf24;'>頭数差の影響あり</td></tr><tr style='border-bottom:1px solid #334155;color:#f8fafc;'><td style='padding:6px;font-weight:bold;'>レース内順位 AUC（平均）</td><td style='text-align:right;padding:6px;color:#4ade80;font-weight:bold;'>{race_auc_v}</td><td style='text-align:right;padding:6px;'>同レース内識別力</td></tr><tr style='border-bottom:1px solid #334155;color:#f8fafc;'><td style='padding:6px;font-weight:bold;'>勝ち馬が下位評価だった率</td><td style='text-align:right;padding:6px;'>{inv_rate}% ({inv_cnt}/{tot_r_cnt}R)</td><td style='text-align:right;padding:6px;'>中央値未満の逆転</td></tr>"
         st.markdown(f"<table style='width:100%;border-collapse:collapse;font-size:12px;background:#0f172a;color:#f8fafc;border-radius:8px;'><tr style='background:#1e293b;color:#94a3b8;'><th style='text-align:left;padding:6px;'>検証項目</th><th style='text-align:right;padding:6px;'>実測値</th><th style='text-align:right;padding:6px;'>診断メモ</th></tr>{auc_rows}</table>", unsafe_allow_html=True)
-        st.markdown("#### 🧬 ⑬ STEP 13・14：6項目重複相関 ＆ 配点シミュレーション")
+        st.markdown("#### 🧬 ⑬ 6項目重複相関 ＆ 配点シミュレーション")
         if len(f_cols_m) >= 6:
             X_mat = vdf[f_cols_m].apply(pd.to_numeric, errors="coerce").fillna(50.0).values
             corr_m = np.corrcoef(X_mat.T)
@@ -656,7 +656,7 @@ elif "AI検証" in page_mode:
                 sim_rows += f"<tr style='border-bottom:1px solid #334155;color:#f8fafc;'><td style='padding:6px;font-weight:bold;'>{s_nm}</td><td style='text-align:right;padding:6px;color:#38bdf8;font-weight:bold;'>{s_auc}</td><td style='text-align:right;padding:6px;'>{s_wr}%</td></tr>"
             st.markdown(f"<table style='width:100%;border-collapse:collapse;font-size:12px;background:#0f172a;color:#f8fafc;border-radius:8px;'><tr style='background:#1e293b;color:#94a3b8;'><th style='text-align:left;padding:6px;'>配点パターン</th><th style='text-align:right;padding:6px;'>全体AUC↑</th><th style='text-align:right;padding:6px;'>上位15%勝率</th></tr>{sim_rows}</table>", unsafe_allow_html=True)
 
-        st.markdown("#### 📋 ⑭ STEP 15：AI自動改善レポート（採用・保留判定）")
+        st.markdown("#### 📋 ⑭ AI自動改善レポート（採用・保留判定）")
         rep_items = [
             ("Isotonic勝率校正", f"Brier 0.0821→{round(float(_br(y_win, p_iso)), 4)} / 30%↑帯過大評価を解消", "採用推奨"),
             ("配点バランス変更", "サンプル数が300Rに達するまで現行配点を維持して経過観察", "保留（観察中）"),
@@ -667,6 +667,49 @@ elif "AI検証" in page_mode:
             r_c = "#4ade80" if "採用" in r_st else ("#fbbf24" if "保留" in r_st else "#fb7185")
             rep_rows += f"<tr style='border-bottom:1px solid #334155;color:#f8fafc;'><td style='padding:6px;font-weight:bold;'>{r_k}</td><td style='padding:6px;'>{r_d}</td><td style='text-align:right;padding:6px;color:{r_c};font-weight:bold;'>{r_st}</td></tr>"
         st.markdown(f"<table style='width:100%;border-collapse:collapse;font-size:12px;background:#0f172a;color:#f8fafc;border-radius:8px;'><tr style='background:#1e293b;color:#94a3b8;'><th style='text-align:left;padding:6px;'>改善候補</th><th style='text-align:left;padding:6px;'>診断根拠</th><th style='text-align:right;padding:6px;'>判定</th></tr>{rep_rows}</table>", unsafe_allow_html=True)
+        st.markdown("#### 🧪 ⑮ 未知データ（Out-of-Sample）校正再検証")
+        if len(vdf) >= 80:
+            sp_idx = int(len(vdf) * 0.7)
+            iso_oos = IsotonicRegression(y_min=0.001, y_max=0.999, out_of_bounds="clip").fit(p_raw[:sp_idx], y_win[:sp_idx])
+            p_oos_raw = p_raw[sp_idx:]
+            p_oos_cal = np.clip(iso_oos.predict(p_oos_raw), 0.001, 0.999)
+            y_oos = y_win[sp_idx:]
+            hi_m = p_oos_raw >= 0.25
+            hi_cnt = int(np.sum(hi_m))
+            hi_pred = round(float(np.mean(p_oos_raw[hi_m])) * 100, 1) if hi_cnt > 0 else 0.0
+            hi_cal = round(float(np.mean(p_oos_cal[hi_m])) * 100, 1) if hi_cnt > 0 else 0.0
+            hi_act = round(float(np.mean(y_oos[hi_m])) * 100, 1) if hi_cnt > 0 else 0.0
+            oos_rows = f"<tr style='border-bottom:1px solid #334155;color:#f8fafc;'><td style='padding:6px;font-weight:bold;'>未使用データ Brier Score</td><td style='text-align:right;padding:6px;'>{round(float(_br(y_oos, p_oos_raw)), 4)}</td><td style='text-align:right;padding:6px;color:#4ade80;font-weight:bold;'>{round(float(_br(y_oos, p_oos_cal)), 4)}</td></tr><tr style='border-bottom:1px solid #334155;color:#f8fafc;'><td style='padding:6px;font-weight:bold;'>高評価帯(25%↑/{hi_cnt}頭)勝率</td><td style='text-align:right;padding:6px;'>予測 {hi_pred}%</td><td style='text-align:right;padding:6px;color:#38bdf8;font-weight:bold;'>校正 {hi_cal}% (実測 {hi_act}%)</td></tr>"
+            st.caption(f"過去{sp_idx}頭で学習 → 完全未使用の直近{len(y_oos)}頭で過学習なし検証")
+            st.markdown(f"<table style='width:100%;border-collapse:collapse;font-size:12px;background:#0f172a;color:#f8fafc;border-radius:8px;'><tr style='background:#1e293b;color:#94a3b8;'><th style='text-align:left;padding:6px;'>未使用データ指標</th><th style='text-align:right;padding:6px;'>校正前</th><th style='text-align:right;padding:6px;'>未知データ校正後</th></tr>{oos_rows}</table>", unsafe_allow_html=True)
+
+        st.markdown("#### 💰 ⑯ 馬券期待値スコア帯別 成績検証（期待値分離）")
+        if "期待値スコア" in vdf.columns:
+            ev_arr = pd.to_numeric(vdf["期待値スコア"], errors="coerce").fillna(0).values
+            ev_bins = [("120以上（強気）", ev_arr >= 120), ("100〜119（妙味）", (ev_arr >= 100) & (ev_arr < 120)), ("80〜99（標準）", (ev_arr >= 80) & (ev_arr < 100)), ("80未満（見送り）", ev_arr < 80)]
+            ev_rows = ""
+            for e_lbl, emsk in ev_bins:
+                ec = int(np.sum(emsk))
+                if ec > 0:
+                    ew = round(float(np.mean(y_win[emsk])) * 100, 1)
+                    ef = round(float(np.mean(fuk_arr[emsk])) * 100, 1)
+                    eroi = round(float(vdf.loc[emsk, "単勝払戻"].mean()), 1)
+                    ec_col = "#4ade80" if eroi >= 100 else ("#fbbf24" if eroi >= 80 else "#fb7185")
+                    ev_rows += f"<tr style='border-bottom:1px solid #334155;color:#f8fafc;'><td style='padding:6px;font-weight:bold;'>{e_lbl}</td><td style='text-align:right;padding:6px;'>{ec}頭</td><td style='text-align:right;padding:6px;'>{ew}%</td><td style='text-align:right;padding:6px;'>{ef}%</td><td style='text-align:right;padding:6px;color:{ec_col};font-weight:bold;'>{eroi}%</td></tr>"
+            st.markdown(f"<table style='width:100%;border-collapse:collapse;font-size:12px;background:#0f172a;color:#f8fafc;border-radius:8px;'><tr style='background:#1e293b;color:#94a3b8;'><th style='text-align:left;padding:6px;'>期待値帯</th><th style='text-align:right;padding:6px;'>頭数</th><th style='text-align:right;padding:6px;'>勝率</th><th style='text-align:right;padding:6px;'>3着内率</th><th style='text-align:right;padding:6px;'>単勝回収</th></tr>{ev_rows}</table>", unsafe_allow_html=True)
+
+        st.markdown("#### 🧭 ⑰ 脚質（展開予測）＆ 枠順馬場バイアス実績")
+        bias_rows = ""
+        for st_k in ["逃げ", "先行", "差し", "追込"]:
+            sm = vdf["脚質"].astype(str) == st_k
+            if int(np.sum(sm)) > 0:
+                bias_rows += f"<tr style='border-bottom:1px solid #334155;color:#f8fafc;'><td style='padding:6px;font-weight:bold;'>脚質：{st_k}</td><td style='text-align:right;padding:6px;'>{int(np.sum(sm))}頭</td><td style='text-align:right;padding:6px;'>{round(float(np.mean(y_win[sm]))*100, 1)}%</td><td style='text-align:right;padding:6px;'>{round(float(np.mean(fuk_arr[sm]))*100, 1)}%</td><td style='text-align:right;padding:6px;color:#38bdf8;'>{round(float(vdf.loc[sm, '単勝払戻'].mean()), 1)}%</td></tr>"
+        wk_v = pd.to_numeric(vdf["枠番"], errors="coerce").fillna(0).values
+        for w_lbl, wm in [("内枠（1〜3枠）", (wk_v >= 1) & (wk_v <= 3)), ("中枠（4〜6枠）", (wk_v >= 4) & (wk_v <= 6)), ("外枠（7〜8枠）", wk_v >= 7)]:
+            if int(np.sum(wm)) > 0:
+                bias_rows += f"<tr style='border-bottom:1px solid #334155;color:#f8fafc;'><td style='padding:6px;font-weight:bold;'>{w_lbl}</td><td style='text-align:right;padding:6px;'>{int(np.sum(wm))}頭</td><td style='text-align:right;padding:6px;'>{round(float(np.mean(y_win[wm]))*100, 1)}%</td><td style='text-align:right;padding:6px;'>{round(float(np.mean(fuk_arr[wm]))*100, 1)}%</td><td style='text-align:right;padding:6px;color:#fbbf24;'>{round(float(vdf.loc[wm, '単勝払戻'].mean()), 1)}%</td></tr>"
+        st.markdown(f"<table style='width:100%;border-collapse:collapse;font-size:12px;background:#0f172a;color:#f8fafc;border-radius:8px;'><tr style='background:#1e293b;color:#94a3b8;'><th style='text-align:left;padding:6px;'>展開・枠区分</th><th style='text-align:right;padding:6px;'>頭数</th><th style='text-align:right;padding:6px;'>勝率</th><th style='text-align:right;padding:6px;'>3着内率</th><th style='text-align:right;padding:6px;'>単勝回収</th></tr>{bias_rows}</table>", unsafe_allow_html=True)
+
 
 else:
     import re
