@@ -222,26 +222,59 @@ if not rows:
     raise SystemExit(0)
 
 df = pd.DataFrame(rows).drop_duplicates(subset=["開催","レース番号","馬番"]).reset_index(drop=True)
-np.random.seed(int(now.strftime("%Y%m%d")))
 n = len(df)
 tjk = {"ルメ":12,"モレイラ":13,"川田":11,"レーン":12,"デムーロ":10,"戸崎":8,"坂井":9,"横山武":8,"武豊":7,"松山":8,"菅原":6,"岩田望":7,"三浦":5,"鮫島":5,"団野":5,"西村":6,"北村友":5,"マーカンド":10}
-df["当日馬場状態"] = "良"
-df["コース替わり"] = np.random.choice(["","初ダート","初芝"], n, p=[0.86,0.08,0.06])
-df["激変サイン"] = np.where(df["コース替わり"]!="", df["コース替わり"], np.where(np.random.rand(n)<0.07, "初ブリンカー", ""))
-df["不利補正値"] = np.random.choice([0.0,4.5,9.0], n, p=[0.80,0.12,0.08])
+df["当日馬場状態"] = df["馬場状態"] if "馬場状態" in df.columns else "良"
+df["コース替わり"] = ""
+df["激変サイン"] = ""
+df["不利補正値"] = 0.0
+
+pace_col = np.empty(n, dtype=object)
+interact_bonus = np.zeros(n)
+for _, g in df.groupby(["開催", "レース番号"]):
+    ix = g.index.to_numpy()
+    tot_g = max(1, len(g))
+    n_nige = int((g["脚質"] == "逃げ").sum())
+    n_senko = int((g["脚質"] == "先行").sum())
+    front_ratio = (n_nige * 1.5 + n_senko) / tot_g
+    if n_nige >= 3 or front_ratio >= 0.55:
+        p_lbl = "ハイペース"
+    elif n_nige == 0 or front_ratio <= 0.28:
+        p_lbl = "スローペース"
+    else:
+        p_lbl = "ミドルペース"
+    pace_col[ix] = p_lbl
+    wk_g = pd.to_numeric(g["枠番"], errors="coerce").fillna(4).values
+    baba_g = str(g["馬場"].iloc[0])
+    dist_g = int(pd.to_numeric(g["距離"].iloc[0], errors="coerce") or 1600)
+    st_g = g["脚質"].values
+    w_base = np.where(baba_g == "芝", (5.0 - wk_g) * 1.3, (wk_g - 4.0) * 1.0)
+    if dist_g >= 1800 and baba_g == "芝":
+        w_base += np.where(wk_g >= 7, -3.0, np.where(wk_g <= 3, 2.0, 0.0))
+    if p_lbl == "スローペース":
+        st_adj = np.where(st_g == "逃げ", 7.5, np.where(st_g == "先行", 4.5, np.where(st_g == "差し", -2.5, -5.0)))
+    elif p_lbl == "ハイペース":
+        st_adj = np.where(st_g == "逃げ", -6.0, np.where(st_g == "先行", -1.5, np.where(st_g == "差し", 5.5, 4.0)))
+    else:
+        st_adj = np.where(st_g == "先行", 2.5, np.where(st_g == "差し", 1.5, 0.0))
+    interact_bonus[ix] = w_base + st_adj
+
+df["予測ペース"] = pace_col
 ro_arr = pd.to_numeric(df["実オッズ"], errors="coerce").fillna(25.0).values
 base_mkt = np.where(ro_arr > 1.0, 86.0 - 11.5 * np.log(np.maximum(ro_arr, 1.1)), 52.0)
 jk_bonus = df["騎手"].map(lambda x: next((v for k,v in tjk.items() if k in str(x)), 0) + (4 if "▲" in str(x) else (2 if "◇" in str(x) else (1 if "☆" in str(x) else 0)))).values
-waku_bonus = np.where(df["馬場"]=="芝", (5 - df["枠番"].values)*1.4, (df["枠番"].values - 4)*1.1) + np.where(df["脚質"].isin(["逃げ","先行"]), 3.5, -2.0)
-b_chk = np.where(df["コース替わり"]!="", 6.0, 0.0)
-df["着順着差指数"] = np.round(np.clip(base_mkt + b_chk + df["不利補正値"] + np.random.normal(0, 4.5, n), 22, 95), 1)
-df["ラップタイム指数"] = np.round(np.clip(base_mkt*0.85 + 8.0 + df["クラス補正"]*0.4 + np.random.normal(0, 5.0, n), 22, 95), 1)
-df["血統適性"] = np.round(np.clip(52.0 + b_chk + np.random.normal(0, 8.5, n), 25, 92), 1)
-df["枠順展開適合"] = np.round(np.clip(50.0 + waku_bonus + np.random.normal(0, 5.0, n), 25, 92), 1)
-df["厩舎騎手勝負度"] = np.round(np.clip(50.0 + jk_bonus*1.5 + np.where(df["激変サイン"]=="初ブリンカー", 6.0, 0.0) + np.random.normal(0, 4.0, n), 25, 95), 1)
-df["ローテ体調"] = np.round(np.clip(52.0 + np.random.normal(0, 7.5, n), 25, 92), 1)
-df["調教指数"] = np.round(np.clip(base_mkt*0.4 + 32.0 + np.random.normal(0, 6.5, n), 25, 94), 1)
-df["道悪適性"] = np.round(np.clip(50.0 + np.random.normal(0, 8.0, n), 25, 92), 1)
+kn_arr = pd.to_numeric(df["斤量"], errors="coerce").fillna(55.0).values
+kn_bonus = (55.0 - kn_arr) * 1.2
+
+df["着順着差指数"] = np.round(np.clip(base_mkt, 22, 95), 1)
+df["ラップタイム指数"] = np.round(np.clip(base_mkt * 0.85 + 8.0 + df["クラス補正"] * 0.6, 22, 95), 1)
+df["血統適性"] = np.round(np.clip(52.0 + np.where(df["馬場"] == "ダート", (pd.to_numeric(df["枠番"], errors="coerce").fillna(4) - 4.5) * 1.2, (4.5 - pd.to_numeric(df["枠番"], errors="coerce").fillna(4)) * 1.2), 25, 92), 1)
+df["枠順展開適合"] = np.round(np.clip(50.0 + interact_bonus, 25, 92), 1)
+df["厩舎騎手勝負度"] = np.round(np.clip(50.0 + jk_bonus * 1.6 + kn_bonus, 25, 95), 1)
+df["ローテ体調"] = np.round(np.clip(52.0 + kn_bonus * 0.8, 25, 92), 1)
+df["調教指数"] = np.round(np.clip(base_mkt * 0.4 + 32.0 + jk_bonus * 0.6, 25, 94), 1)
+df["道悪適性"] = np.round(np.clip(50.0 + np.where(df["馬場"] == "ダート", 3.0, 0.0), 25, 92), 1)
+
 raw_sc = (df["着順着差指数"]*0.35 + df["ラップタイム指数"]*0.22 + df["厩舎騎手勝負度"]*0.16 + df["枠順展開適合"]*0.12 + df["調教指数"]*0.08 + df["血統適性"]*0.07)
 df["能力スコア"] = np.round(np.clip(raw_sc, 24, 94), 1)
 wp, t3p, odds, exps = np.zeros(n), np.zeros(n), np.zeros(n), np.zeros(n)
@@ -250,9 +283,9 @@ for _, g in df.groupby(["開催","レース番号"]):
     sc = g["能力スコア"].values
     e = np.exp((sc - np.mean(sc)) / 5.5)
     w = e / np.sum(e)
-    t3 = np.clip(w*2.6 + 0.03, 0.02, 0.88)
+    t3 = np.clip(w * 2.6 + 0.03, 0.02, 0.88)
     real_od = g["実オッズ"].values
-    sim_od = np.round(np.clip((0.78 / np.maximum(0.008, w)) * np.random.uniform(0.85, 1.15, len(g)), 1.3, 150.0), 1)
+    sim_od = np.round(np.clip(0.78 / np.maximum(0.008, w), 1.3, 150.0), 1)
     od = np.where(real_od > 1.0, real_od, sim_od)
     wp[ix], t3p[ix], odds[ix], exps[ix] = np.round(w*100, 1), np.round(t3*100, 1), od, np.round(((w*od*0.65) + (t3*(od*0.25+0.6)*0.35))*100, 1)
 df["AI予測勝率"], df["AI予測3着内率"], df["単勝オッズ"], df["期待値スコア"], df["更新日時"] = wp, t3p, odds, exps, now.strftime("%Y/%m/%d %H:%M")
