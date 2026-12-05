@@ -606,6 +606,32 @@ elif "AI検証" in page_mode:
             st_t = "PASS" if is_ok else "WARN"
             aud_rows += f"<tr style='border-bottom:1px solid #334155;color:#f8fafc;'><td style='padding:6px;font-weight:bold;'>{a_k}</td><td style='text-align:right;padding:6px;'>{a_v}</td><td style='text-align:right;padding:6px;color:{st_c};font-weight:bold;'>{st_t}</td></tr>"
         st.markdown(f"<table style='width:100%;border-collapse:collapse;font-size:12px;background:#0f172a;color:#f8fafc;border-radius:8px;'><tr style='background:#1e293b;color:#94a3b8;'><th style='text-align:left;padding:6px;'>監査項目</th><th style='text-align:right;padding:6px;'>検出値</th><th style='text-align:right;padding:6px;'>判定</th></tr>{aud_rows}</table>", unsafe_allow_html=True)
+        st.markdown("#### 📈 ⑪ STEP 11：校正手法比較（Platt vs Isotonic）＆ 信頼度曲線")
+        from sklearn.isotonic import IsotonicRegression
+        from sklearn.metrics import log_loss as _ll, brier_score_loss as _br, roc_auc_score as _auc
+        iso_m = IsotonicRegression(y_min=0.001, y_max=0.999, out_of_bounds="clip").fit(p_raw, y_win)
+        p_iso = np.clip(iso_m.predict(p_raw), 0.001, 0.999)
+        cal_cmp_rows = ""
+        for c_nm, cp in [("校正前（現行）", p_raw), ("Platt Scaling", p_cal), ("Isotonic Regression", p_iso)]:
+            cal_cmp_rows += f"<tr style='border-bottom:1px solid #334155;color:#f8fafc;'><td style='padding:6px;font-weight:bold;'>{c_nm}</td><td style='text-align:right;padding:6px;'>{round(float(_br(y_win, cp)), 4)}</td><td style='text-align:right;padding:6px;'>{round(float(_ll(y_win, cp)), 4)}</td><td style='text-align:right;padding:6px;color:#38bdf8;'>{round(float(np.mean(cp[p_raw >= 0.30]))*100, 1) if np.any(p_raw >= 0.30) else 0.0}%</td></tr>"
+        st.markdown(f"<table style='width:100%;border-collapse:collapse;font-size:12px;background:#0f172a;color:#f8fafc;border-radius:8px;'><tr style='background:#1e293b;color:#94a3b8;'><th style='text-align:left;padding:6px;'>校正手法</th><th style='text-align:right;padding:6px;'>Brier↓</th><th style='text-align:right;padding:6px;'>LogLoss↓</th><th style='text-align:right;padding:6px;'>30%↑帯補正値</th></tr>{cal_cmp_rows}</table>", unsafe_allow_html=True)
+
+        st.markdown("#### 🔬 ⑫ STEP 12：AUC異常検証（全体 vs レース内順位識別力）")
+        race_aucs, inv_cnt, tot_r_cnt = [], 0, 0
+        for _, rg in vdf.groupby(["開催", "レース番号"]):
+            ry = rg["1着"].values
+            rp = pd.to_numeric(rg["AI予測勝率"], errors="coerce").fillna(0).values
+            if len(rg) >= 4 and np.sum(ry) == 1:
+                tot_r_cnt += 1
+                if len(np.unique(rp)) > 1:
+                    race_aucs.append(float(_auc(ry, rp)))
+                if rp[np.argmax(ry)] < np.median(rp):
+                    inv_cnt += 1
+        all_auc_v = round(float(_auc(y_win, p_raw)), 3) if len(np.unique(y_win)) > 1 else 0.5
+        race_auc_v = round(float(np.mean(race_aucs)), 3) if race_aucs else 0.5
+        inv_rate = round(inv_cnt / max(1, tot_r_cnt) * 100, 1)
+        auc_rows = f"<tr style='border-bottom:1px solid #334155;color:#f8fafc;'><td style='padding:6px;font-weight:bold;'>全頭横断 AUC（現行勝率）</td><td style='text-align:right;padding:6px;'>{all_auc_v}</td><td style='text-align:right;padding:6px;color:#fbbf24;'>頭数差の影響あり</td></tr><tr style='border-bottom:1px solid #334155;color:#f8fafc;'><td style='padding:6px;font-weight:bold;'>レース内順位 AUC（平均）</td><td style='text-align:right;padding:6px;color:#4ade80;font-weight:bold;'>{race_auc_v}</td><td style='text-align:right;padding:6px;'>同レース内識別力</td></tr><tr style='border-bottom:1px solid #334155;color:#f8fafc;'><td style='padding:6px;font-weight:bold;'>勝ち馬が下位評価だった率</td><td style='text-align:right;padding:6px;'>{inv_rate}% ({inv_cnt}/{tot_r_cnt}R)</td><td style='text-align:right;padding:6px;'>中央値未満の逆転</td></tr>"
+        st.markdown(f"<table style='width:100%;border-collapse:collapse;font-size:12px;background:#0f172a;color:#f8fafc;border-radius:8px;'><tr style='background:#1e293b;color:#94a3b8;'><th style='text-align:left;padding:6px;'>検証項目</th><th style='text-align:right;padding:6px;'>実測値</th><th style='text-align:right;padding:6px;'>診断メモ</th></tr>{auc_rows}</table>", unsafe_allow_html=True)
 
 else:
     import re
