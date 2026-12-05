@@ -262,17 +262,32 @@ for _, g in df.groupby(["開催", "レース番号"]):
 df["予測ペース"] = pace_col
 ro_arr = pd.to_numeric(df["実オッズ"], errors="coerce").fillna(25.0).values
 base_mkt = np.where(ro_arr > 1.0, 86.0 - 11.5 * np.log(np.maximum(ro_arr, 1.1)), 52.0)
-jk_bonus = df["騎手"].map(lambda x: next((v for k,v in tjk.items() if k in str(x)), 0) + (4 if "▲" in str(x) else (2 if "◇" in str(x) else (1 if "☆" in str(x) else 0)))).values
-kn_arr = pd.to_numeric(df["斤量"], errors="coerce").fillna(55.0).values
-kn_bonus = (55.0 - kn_arr) * 1.2
 
-df["着順着差指数"] = np.round(np.clip(base_mkt, 22, 95), 1)
-df["ラップタイム指数"] = np.round(np.clip(base_mkt * 0.85 + 8.0 + df["クラス補正"] * 0.6, 22, 95), 1)
-df["血統適性"] = np.round(np.clip(52.0 + np.where(df["馬場"] == "ダート", (pd.to_numeric(df["枠番"], errors="coerce").fillna(4) - 4.5) * 1.2, (4.5 - pd.to_numeric(df["枠番"], errors="coerce").fillna(4)) * 1.2), 25, 92), 1)
-df["枠順展開適合"] = np.round(np.clip(50.0 + interact_bonus, 25, 92), 1)
-df["厩舎騎手勝負度"] = np.round(np.clip(50.0 + jk_bonus * 1.6 + kn_bonus, 25, 95), 1)
-df["ローテ体調"] = np.round(np.clip(52.0 + kn_bonus * 0.8, 25, 92), 1)
-df["調教指数"] = np.round(np.clip(base_mkt * 0.4 + 32.0 + jk_bonus * 0.6, 25, 94), 1)
+def _jra_genryo(j_str):
+    s = str(j_str)
+    if "★" in s: return 4.0
+    if "▲" in s: return 3.0
+    if "△" in s or "◇" in s: return 2.0
+    if "☆" in s: return 1.0
+    return 0.0
+
+jk_base = df["騎手"].map(lambda x: next((v for k,v in tjk.items() if k in str(x)), 0)).values
+gen_kg = df["騎手"].map(_jra_genryo).values
+kn_arr = pd.to_numeric(df["斤量"], errors="coerce").fillna(55.0).values
+race_mean_kn = df.groupby(["開催", "レース番号"])["斤量"].transform(lambda s: pd.to_numeric(s, errors="coerce").fillna(55.0).mean()).values
+rel_kn_adv = (race_mean_kn - kn_arr) * 1.8 + gen_kg * 1.2
+
+cond_synergy = interact_bonus * 1.35 + rel_kn_adv
+df["激変サイン"] = np.where((interact_bonus >= 4.5) & (rel_kn_adv >= 2.5), "展開利×軽斤量", np.where(gen_kg >= 2.0, f"減量{int(gen_kg)}kg利", np.where(interact_bonus >= 5.5, "展開・枠順利", "")))
+df["不利補正値"] = np.round(np.maximum(0.0, cond_synergy), 1)
+
+df["着順着差指数"] = np.round(np.clip(base_mkt + np.maximum(0.0, cond_synergy) * 0.45, 22, 95), 1)
+df["ラップタイム指数"] = np.round(np.clip(base_mkt * 0.85 + 8.0 + df["クラス補正"] * 0.6 + np.maximum(0.0, interact_bonus) * 0.4, 22, 95), 1)
+df["血統適性"] = np.round(np.clip(52.0 + np.where(df["馬場"] == "ダート", (pd.to_numeric(df["枠番"], errors="coerce").fillna(4) - 4.5) * 1.3, (4.5 - pd.to_numeric(df["枠番"], errors="coerce").fillna(4)) * 1.3), 25, 92), 1)
+df["枠順展開適合"] = np.round(np.clip(50.0 + interact_bonus * 1.4, 25, 92), 1)
+df["厩舎騎手勝負度"] = np.round(np.clip(50.0 + jk_base * 1.6 + rel_kn_adv, 25, 95), 1)
+df["ローテ体調"] = np.round(np.clip(52.0 + rel_kn_adv * 0.7, 25, 92), 1)
+df["調教指数"] = np.round(np.clip(base_mkt * 0.4 + 32.0 + jk_base * 0.6 + np.maximum(0.0, rel_kn_adv) * 0.4, 25, 94), 1)
 df["道悪適性"] = np.round(np.clip(50.0 + np.where(df["馬場"] == "ダート", 3.0, 0.0), 25, 92), 1)
 
 raw_sc = (df["着順着差指数"]*0.35 + df["ラップタイム指数"]*0.22 + df["厩舎騎手勝負度"]*0.16 + df["枠順展開適合"]*0.12 + df["調教指数"]*0.08 + df["血統適性"]*0.07)
