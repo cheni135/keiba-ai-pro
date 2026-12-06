@@ -366,8 +366,9 @@ elif "AI検証" in page_mode:
     else:
         sc_mode = st.radio("集計期間", ("📈 全期間累計", "🗓️ 今週分", "📅 本日分のみ"), horizontal=True)
         this_week_kaisai = set(all_df["開催"].dropna().unique())
-        today_str = str(all_df["更新日時"].max())[:10] if "更新日時" in all_df.columns and not all_df.empty else ""
-        vdf = (hist_df if sc_mode == "📈 全期間累計" else (hist_df[hist_df["開催"].isin(this_week_kaisai)] if sc_mode == "🗓️ 今週分" else hist_df[hist_df["更新日時"].astype(str).str.startswith(today_str)])).copy()
+        is_sun = (pd.Timestamp.now(tz="Asia/Tokyo").weekday() == 6)
+        today_kaisai = {k for k in this_week_kaisai if (int(re.search(r'(\d+)日', str(k)).group(1)) % 2 == (0 if is_sun else 1)) if re.search(r'(\d+)日', str(k))}
+        vdf = (hist_df if sc_mode == "📈 全期間累計" else (hist_df[hist_df["開催"].isin(this_week_kaisai)] if sc_mode == "🗓️ 今週分" else hist_df[hist_df["開催"].isin(today_kaisai)])).copy()
         vdf["1着"] = (vdf["実着順"] == 1).astype(int)
         vdf["3着内"] = (vdf["実着順"] <= 3).astype(int)
         vdf["単勝払戻"] = vdf["1着"] * vdf["単勝オッズ"] * 100
