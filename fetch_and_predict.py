@@ -170,7 +170,7 @@ for idx_b, blk in enumerate(valid_blks):
         r_name = f"{r_name}({g_cls})"
     rcls, cbon = ("G1", 6.0) if g_cls == "G1" else ("G2", 4.5) if g_cls == "G2" else ("G3", 3.5) if g_cls == "G3" else ("OP", 2.5) if g_cls == "OP" else ("条件戦", 0.0)
 
-            def _parse_past_runs_final(seg_txt, cur_baba, cur_dist):
+        def _parse_past_runs_final(seg_txt, cur_baba, cur_dist):
             res = {"過去走有無": False, "前走着順": 0, "近3走平均着順": 0.0, "前走着差": 9.9, "近3走平均着差": 9.9, "前走上がり": 0.0, "近3走平均上がり": 0.0, "過去走コース替わり": "", "前走距離差": 0, "異常走数": 0}
             try:
                 txt = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', str(seg_txt)))
