@@ -12,6 +12,53 @@ def jra_waku(tot, uma):
     if tot <= 8: return uma
     ds = 9 - (tot - 8)
     return uma if uma < ds else ds + (uma - ds) // 2
+def _parse_past_runs_final(seg_txt, cur_baba, cur_dist):
+    res = {"過去走有無": False, "前走着順": 0, "近3走平均着順": 0.0, "前走着差": 9.9, "近3走平均着差": 9.9, "前走上がり": 0.0, "近3走平均上がり": 0.0, "過去走コース替わり": "", "前走距離差": 0, "異常走数": 0}
+    try:
+        txt = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', str(seg_txt)))
+        blocks = [b for b in re.split(r'(?=20\d{2}\.\d{2}\.\d{2})', txt) if re.match(r'^20\d{2}\.\d{2}\.\d{2}', b)][:5]
+        if not blocks:
+            return res
+        valid_runs, abn_cnt = [], 0
+        for b in blocks:
+            if re.search(r'^20\d{2}\.\d{2}\.\d{2}\s+\d*[^\d\s]+\d*\s*(?:中|除|取|失)(?=\s|$|[^\d])', b):
+                abn_cnt += 1
+                continue
+            rm = re.search(r'^20\d{2}\.\d{2}\.\d{2}\s+\d*[^\d\s]+\d*\s*([1-9]|1[0-8])(?=\s|$|[^\d])', b)
+            if not rm:
+                continue
+            rec = {"rank": int(rm.group(1)), "diff": None, "agari": None, "baba": "", "dist": 0}
+            cm = re.search(r'([芝ダ障])(\d{4})', b)
+            if cm:
+                rec["baba"] = "芝" if cm.group(1) == "芝" else ("ダート" if cm.group(1) == "ダ" else "障害")
+                rec["dist"] = int(cm.group(2))
+            am = re.search(r'\b\d{1,2}(?:-\d{1,2}){1,3}\b.*?\(\s*(3[2-9]\.\d|4[0-4]\.\d)\s*\)', b)
+            if am:
+                rec["agari"] = float(am.group(1))
+                dm = re.search(r'\(\s*([+-]?\d{1,2}\.\d)\s*\)', b[am.end():])
+                if dm and -5.0 <= float(dm.group(1)) <= 20.0:
+                    rec["diff"] = min(9.9, float(dm.group(1)))
+            else:
+                pm = re.search(r'\b\d{1,2}(?:-\d{1,2}){1,3}\b', b)
+                if pm:
+                    for dm in re.finditer(r'\(\s*([+-]?\d{1,2}\.\d)\s*\)', b[pm.end():]):
+                        dv = float(dm.group(1))
+                        if -5.0 <= dv <= 20.0 and not (11.5 <= dv <= 15.5):
+                            rec["diff"] = min(9.9, dv)
+                            break
+            valid_runs.append(rec)
+        if not valid_runs:
+            res["異常走数"] = abn_cnt
+            return res
+        r3 = [r["rank"] for r in valid_runs[:3] if r["rank"] is not None]
+        d3 = [r["diff"] for r in valid_runs[:3] if r["diff"] is not None]
+        a3 = [r["agari"] for r in valid_runs[:3] if r["agari"] is not None]
+        pb, pd_v = valid_runs[0]["baba"], valid_runs[0]["dist"]
+        cc = ("初ダート" if cur_baba == "ダート" else "初芝") if (pb and pb in ("芝", "ダート") and pb != cur_baba) else (("距離延長" if cur_dist > pd_v else "距離短縮") if (pd_v > 0 and abs(cur_dist - pd_v) >= 400) else "")
+        return {"過去走有無": (len(r3) > 0 or len(a3) > 0), "前走着順": valid_runs[0]["rank"], "近3走平均着順": round(float(np.mean(r3)), 2) if r3 else 0.0, "前走着差": valid_runs[0]["diff"] if valid_runs[0]["diff"] is not None else 9.9, "近3走平均着差": round(float(np.mean(d3)), 2) if d3 else 9.9, "前走上がり": valid_runs[0]["agari"] if valid_runs[0]["agari"] is not None else 0.0, "近3走平均上がり": round(float(np.mean(a3)), 2) if a3 else 0.0, "過去走コース替わり": cc, "前走距離差": (cur_dist - pd_v) if pd_v > 0 else 0, "異常走数": abn_cnt}
+    except Exception:
+        return res
+
 
 rows = []
 p_map = {"01":"札幌","02":"函館","03":"福島","04":"新潟","05":"東京","06":"中山","07":"中京","08":"京都","09":"阪神","10":"小倉"}
@@ -170,53 +217,8 @@ for idx_b, blk in enumerate(valid_blks):
         r_name = f"{r_name}({g_cls})"
     rcls, cbon = ("G1", 6.0) if g_cls == "G1" else ("G2", 4.5) if g_cls == "G2" else ("G3", 3.5) if g_cls == "G3" else ("OP", 2.5) if g_cls == "OP" else ("条件戦", 0.0)
 
-        def _parse_past_runs_final(seg_txt, cur_baba, cur_dist):
-            res = {"過去走有無": False, "前走着順": 0, "近3走平均着順": 0.0, "前走着差": 9.9, "近3走平均着差": 9.9, "前走上がり": 0.0, "近3走平均上がり": 0.0, "過去走コース替わり": "", "前走距離差": 0, "異常走数": 0}
-            try:
-                txt = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', str(seg_txt)))
-                blocks = [b for b in re.split(r'(?=20\d{2}\.\d{2}\.\d{2})', txt) if re.match(r'^20\d{2}\.\d{2}\.\d{2}', b)][:5]
-                if not blocks:
-                    return res
-                valid_runs, abn_cnt = [], 0
-                for b in blocks:
-                    if re.search(r'^20\d{2}\.\d{2}\.\d{2}\s+\d*[^\d\s]+\d*\s*(?:中|除|取|失)(?=\s|$|[^\d])', b):
-                        abn_cnt += 1
-                        continue
-                    rm = re.search(r'^20\d{2}\.\d{2}\.\d{2}\s+\d*[^\d\s]+\d*\s*([1-9]|1[0-8])(?=\s|$|[^\d])', b)
-                    if not rm:
-                        continue
-                    rec = {"rank": int(rm.group(1)), "diff": None, "agari": None, "baba": "", "dist": 0}
-                    cm = re.search(r'([芝ダ障])(\d{4})', b)
-                    if cm:
-                        rec["baba"] = "芝" if cm.group(1) == "芝" else ("ダート" if cm.group(1) == "ダ" else "障害")
-                        rec["dist"] = int(cm.group(2))
-                    am = re.search(r'\b\d{1,2}(?:-\d{1,2}){1,3}\b.*?\(\s*(3[2-9]\.\d|4[0-4]\.\d)\s*\)', b)
-                    if am:
-                        rec["agari"] = float(am.group(1))
-                        dm = re.search(r'\(\s*([+-]?\d{1,2}\.\d)\s*\)', b[am.end():])
-                        if dm and -5.0 <= float(dm.group(1)) <= 20.0:
-                            rec["diff"] = min(9.9, float(dm.group(1)))
-                    else:
-                        pm = re.search(r'\b\d{1,2}(?:-\d{1,2}){1,3}\b', b)
-                        if pm:
-                            for dm in re.finditer(r'\(\s*([+-]?\d{1,2}\.\d)\s*\)', b[pm.end():]):
-                                dv = float(dm.group(1))
-                                if -5.0 <= dv <= 20.0 and not (11.5 <= dv <= 15.5):
-                                    rec["diff"] = min(9.9, dv)
-                                    break
-                    valid_runs.append(rec)
-                if not valid_runs:
-                    res["異常走数"] = abn_cnt
-                    return res
-                r3 = [r["rank"] for r in valid_runs[:3] if r["rank"] is not None]
-                d3 = [r["diff"] for r in valid_runs[:3] if r["diff"] is not None]
-                a3 = [r["agari"] for r in valid_runs[:3] if r["agari"] is not None]
-                pb, pd_v = valid_runs[0]["baba"], valid_runs[0]["dist"]
-                cc = ("初ダート" if cur_baba == "ダート" else "初芝") if (pb and pb in ("芝", "ダート") and pb != cur_baba) else (("距離延長" if cur_dist > pd_v else "距離短縮") if (pd_v > 0 and abs(cur_dist - pd_v) >= 400) else "")
-                return {"過去走有無": (len(r3) > 0 or len(a3) > 0), "前走着順": valid_runs[0]["rank"], "近3走平均着順": round(float(np.mean(r3)), 2) if r3 else 0.0, "前走着差": valid_runs[0]["diff"] if valid_runs[0]["diff"] is not None else 9.9, "近3走平均着差": round(float(np.mean(d3)), 2) if d3 else 9.9, "前走上がり": valid_runs[0]["agari"] if valid_runs[0]["agari"] is not None else 0.0, "近3走平均上がり": round(float(np.mean(a3)), 2) if a3 else 0.0, "過去走コース替わり": cc, "前走距離差": (cur_dist - pd_v) if pd_v > 0 else 0, "異常走数": abn_cnt}
-            except Exception:
-                return res
-        past_detail_info = {}
+
+    past_detail_info = {}
 
     past_info = {}
     pat_h = re.finditer(r"([ァ-ヶー・ヴ]{2,16})(?:B|BL|Ｂ|ＢＬ)?\s+[^\n]+?\s*\([^)]+\)\s*(?:美浦|栗東|地方|海外)・[^\s]+(?:(?!美浦・|栗東・|地方・|海外・)[\s\S]){1,900}?\s+([牡牝セ]\d)\S*\s+(\S{2,8})\s+(\d{2}\.\d)", html_part)
