@@ -268,8 +268,8 @@ for idx_b, blk in enumerate(valid_blks):
             st_v = "逃げ" if (avg_p <= 1.8 or pos_ratio <= 0.12) else ("先行" if pos_ratio <= 0.38 else ("差し" if pos_ratio <= 0.72 else "追込"))
         else:
             st_v = "先行" if (od_val > 0 and od_val < 8.0) else ("差し" if uma % 2 == 1 else "追込")
-            pr_d = past_detail_info.get(nm_o, _parse_past_runs_final("", baba, dist))
-
+        pr_d = past_detail_info.get(nm_o, _parse_past_runs_final("", baba, dist))
+            
         rows.append({"開催":k_label,"レース":f"{rnum}R {r_name} ({baba}{dist}m)","レース番号":rnum,"枠番":wk_o,"馬番":uma,"馬名":nm_o,"性齢":sa,"斤量":kn,"騎手":jk,"脚質":st_v,"馬場":baba,"距離":dist,"天候":wt_val,"馬場状態":st_val,"実オッズ":od_val,"単勝オッズ":od_val,"クラス":rcls,"クラス補正":cbon,"更新日時":now.strftime("%Y/%m/%d %H:%M"), **pr_d})
 
 if not rows:
