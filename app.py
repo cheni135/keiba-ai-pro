@@ -365,9 +365,10 @@ elif "AI検証" in page_mode:
         st.info("まだ確定着順データがありません。レース終了後に「🏁 本日のレース結果を取得」を実行すると自動蓄積されます。")
     else:
         sc_mode = st.radio("集計期間", ("📈 全期間累計", "🗓️ 今週分", "📅 本日分のみ"), horizontal=True)
+        import re as _re
         this_week_kaisai = set(all_df["開催"].dropna().unique())
         is_sun = (pd.Timestamp.now(tz="Asia/Tokyo").weekday() == 6)
-        today_kaisai = {k for k in this_week_kaisai if (int(re.search(r'(\d+)日', str(k)).group(1)) % 2 == (0 if is_sun else 1)) if re.search(r'(\d+)日', str(k))}
+        today_kaisai = {k for k in this_week_kaisai if _re.search(r'(\d+)日', str(k)) and (int(_re.search(r'(\d+)日', str(k)).group(1)) % 2 == (0 if is_sun else 1))}
         vdf = (hist_df if sc_mode == "📈 全期間累計" else (hist_df[hist_df["開催"].isin(this_week_kaisai)] if sc_mode == "🗓️ 今週分" else hist_df[hist_df["開催"].isin(today_kaisai)])).copy()
         vdf["1着"] = (vdf["実着順"] == 1).astype(int)
         vdf["3着内"] = (vdf["実着順"] <= 3).astype(int)
