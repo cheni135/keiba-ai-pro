@@ -364,8 +364,10 @@ elif "AI検証" in page_mode:
     if hist_df.empty:
         st.info("まだ確定着順データがありません。レース終了後に「🏁 本日のレース結果を取得」を実行すると自動蓄積されます。")
     else:
-        sc_mode = st.radio("集計期間", ("📈 全期間累計", "📅 直近開催のみ"), horizontal=True, label_visibility="collapsed", key="v_scope")
-        vdf = (hist_df if sc_mode == "📈 全期間累計" else (cur_done if not cur_done.empty else hist_df)).copy()
+        sc_mode = st.radio("集計期間", ("📈 全期間累計", "🗓️ 今週分", "📅 本日分のみ"), horizontal=True)
+        this_week_kaisai = set(all_df["開催"].dropna().unique())
+        today_str = str(all_df["更新日時"].max())[:10] if "更新日時" in all_df.columns and not all_df.empty else ""
+        vdf = (hist_df if sc_mode == "📈 全期間累計" else (hist_df[hist_df["開催"].isin(this_week_kaisai)] if sc_mode == "🗓️ 今週分" else hist_df[hist_df["更新日時"].astype(str).str.startswith(today_str)])).copy()
         vdf["1着"] = (vdf["実着順"] == 1).astype(int)
         vdf["3着内"] = (vdf["実着順"] <= 3).astype(int)
         vdf["単勝払戻"] = vdf["1着"] * vdf["単勝オッズ"] * 100
