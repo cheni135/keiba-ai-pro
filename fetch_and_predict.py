@@ -364,17 +364,17 @@ k_list = [ln.strip() for ln in open("target_kaisai.txt", encoding="utf-8") if ln
 res_map = {}
 def fetch_res_one(args):
     kc, r_n = args
-    kl = f"{int(kc[6:8])}回{p_map_r.get(kc[4:6], '東京')}{int(kc[8:10])}日"
-    u_r = f"https://race{d_c}netkeiba{d_c}com/race/result{d_c}html?race_id={kc}{r_n:02d}"
+    kl = f"{int(kc[6:8])}回{p_map_r.get(kc[4:6],'東京')}{int(kc[8:10])}日"
+    u_r = f"https://race{d_c}netkeiba{d_c}com/race/result.html?race_id={kc}{r_n:02d}"
     out = {}
     try:
-        rb = urllib.request.urlopen(urllib.request.Request(u_r, headers={"User-Agent": "Mozilla/5.0"}), timeout=8).read()
+        rb = urllib.request.urlopen(urllib.request.Request(u_r, headers={"User-Agent": "Mozilla/5.0"}), timeout=10).read()
         rt = rb.decode("euc-jp", errors="ignore")
-        rt = re.sub(r"<[^>]+>", "\n", rt)
-        lns = [ln.strip() for ln in rt.splitlines() if ln.strip()]
-        for i in range(len(lns) - 3):
-            if lns[i].isdigit() and lns[i+1].isdigit() and lns[i+2].isdigit():
-                rk_v, wk_v, um_v = int(lns[i]), int(lns[i+1]), int(lns[i+2])
+        sp_r = BeautifulSoup(rt, "lxml")
+        for tr in sp_r.select("tr.HorseList"):
+            tds = [re.sub(r"\s+", "", td.get_text()) for td in tr.find_all("td")]
+            if len(tds) >= 3 and tds[0].isdigit() and tds[1].isdigit() and tds[2].isdigit():
+                rk_v, wk_v, um_v = int(tds[0]), int(tds[1]), int(tds[2])
                 if 1 <= rk_v <= 18 and 1 <= wk_v <= 8 and 1 <= um_v <= 18:
                     out[(kl, r_n, um_v)] = rk_v
     except Exception:
