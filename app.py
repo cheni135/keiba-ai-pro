@@ -357,20 +357,20 @@ elif "馬場傾向" in page_mode:
 elif "AI検証" in page_mode:
     st.link_button("🏁 本日のレース結果を取得 (約15秒)", "shortcuts://run-shortcut?name=%E7%AB%B6%E9%A6%AC%E7%B5%90%E6%9E%9C%E6%9B%B4%E6%96%B0", use_container_width=True)
     st.subheader("📊 能力スコア・予測勝率・実着順 三者比較分析")
-        hist_df = pd.read_csv("history_races.csv")
-        if "予測区分" not in hist_df.columns:
-            hist_df["予測区分"] = "従来蓄積"
-        cur_done = all_df[all_df["実着順"] > 0].copy()
-        if not cur_done.empty:
-            if "予測区分" not in cur_done.columns:
-                cur_done["予測区分"] = "事後取得(検証除外)"
-            all_cols_a = list(dict.fromkeys(list(hist_df.columns) + list(cur_done.columns)))
-            hist_df = hist_df.reindex(columns=all_cols_a)
-            cur_done = cur_done.reindex(columns=all_cols_a)
-            hist_df["_prio"] = np.where(hist_df["予測区分"] == "発走前固定", 2, np.where(hist_df["予測区分"] == "従来蓄積", 1, 0))
-            cur_done["_prio"] = np.where(cur_done["予測区分"] == "発走前固定", 2, 0)
-            comb_a = pd.concat([hist_df, cur_done], ignore_index=True)
-            s_cols_a = ["_prio"] + (["更新日時"] if "更新日時" in comb_a.columns else [])
+    hist_df = pd.read_csv("history_races.csv")
+    if "予測区分" not in hist_df.columns:
+        hist_df["予測区分"] = "従来蓄積"
+    cur_done = all_df[all_df["実着順"] > 0].copy()
+    if not cur_done.empty:
+        if "予測区分" not in cur_done.columns:
+            cur_done["予測区分"] = "事後取得(検証除外)"
+        all_cols_a = list(dict.fromkeys(list(hist_df.columns) + list(cur_done.columns)))
+        hist_df = hist_df.reindex(columns=all_cols_a)
+        cur_done = cur_done.reindex(columns=all_cols_a)
+        hist_df["_prio"] = np.where(hist_df["予測区分"] == "発走前固定", 2, np.where(hist_df["予測区分"] == "従来蓄積", 1, 0))
+        cur_done["_prio"] = np.where(cur_done["予測区分"] == "発走前固定", 2, 0)
+        comb_a = pd.concat([hist_df, cur_done], ignore_index=True)
+        s_cols_a = ["_prio"] + (["更新日時"] if "更新日時" in comb_a.columns else [])
             hist_df = comb_a.sort_values(s_cols_a, na_position="first").drop_duplicates(subset=["開催", "レース番号", "馬番"], keep="last").drop(columns=["_prio"])
     if hist_df.empty:
         st.info("まだ確定着順データがありません。レース終了後に「🏁 本日のレース結果を取得」を実行すると自動蓄積されます。")
