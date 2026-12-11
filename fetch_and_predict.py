@@ -386,14 +386,68 @@ with ThreadPoolExecutor(max_workers=8) as ex_r:
         res_map.update(d_part)
 
 df["実着順"] = [res_map.get((str(r["開催"]), int(r["レース番号"]), int(r["馬番"])), 0) for _, r in df.iterrows()]
+done_keys = set(df[df["実着順"] > 0][["開催", "レース番号"]].drop_duplicates().itertuples(index=False, name=None))
+is_done_race = df.apply(lambda r: (r["開催"], r["レース番号"]) in done_keys, axis=1)
+
+snap_file = "pre_race_snapshots.csv"
+snap_df = pd.read_csv(snap_file) if os.path.exists(snap_file) else pd.DataFrame()
+pre_df = df[~is_done_race].copy()
+if not pre_df.empty:
+    pre_df["予測区分"] = "発走前固定"
+    if not snap_df.empty:
+        all_cols_s = list(dict.fromkeys(list(snap_df.columns) + list(pre_df.columns)))
+        snap_df = pd.concat([snap_df.reindex(columns=all_cols_s), pre_df.reindex(columns=all_cols_s)], ignore_index=True)
+    else:
+        snap_df = pre_df.copy()
+    snap_df = snap_df.drop_duplicates(subset=["開催", "レース番号", "馬番"], keep="last")
+    snap_df.to_csv(snap_file, index=False, encoding="utf-8-sig")
+
+df["予測区分"] = np.where(is_done_race, "事後取得(検証除外)", "発走前固定")
 df.to_csv("latest_races.csv", index=False, encoding="utf-8-sig")
 print("Saved rows:", len(df))
 
-if (df["実着順"] > 0).any():
-    done_df = df[df["実着順"] > 0].copy()
-    if os.path.exists("history_races.csv"):
-        old_h = pd.read_csv("history_races.csv", encoding="utf-8-sig")
-        comb = pd.concat([old_h, done_df], ignore_index=True).drop_duplicates(subset=["開催","レース番号","馬番"], keep="last")
+done_df = df[is_done_race].copy()
+if not done_df.empty:
+    if not snap_df.empty:
+        snap_done = snap_df[snap_df.apply(lambda r: (r["開催"], r["レース番号"]) in done_keys, axis=1)].copy()
     else:
-        comb = done_df
-    comb.to_csv("history_races.csv", index=False, encoding="utf-8-sig")
+        snap_done = pd.DataFrame()
+
+    if not snap_done.empty:
+        drop_old = [c for c in ["実着順", "確定オッズ", "予測区分"] if c in snap_done.columns]
+        snap_base = snap_done.drop(columns=drop_old)
+        res_only = done_df[["開催", "レース番号", "馬番", "実着順", "実オッズ"]].rename(columns={"実オッズ": "確定オッズ"}).drop_duplicates(subset=["開催", "レース番号", "馬番"], keep="last")
+        merged_done = pd.merge(snap_base, res_only, on=["開催", "レース番号", "馬番"], how="left")
+        merged_done["実着順"] = merged_done["実着順"].fillna(0).astype(int)
+        merged_done["予測区分"] = "発走前固定"
+        matched_idx = set(merged_done[["開催", "レース番号", "馬番"]].itertuples(index=False, name=None))
+        unmatched = done_df[~done_df.apply(lambda r: (r["開催"], r["レース番号"], r["馬番"]) in matched_idx, axis=1)].copy()
+        unmatched["確定オッズ"] = unmatched["実オッズ"]
+        unmatched["予測区分"] = "事後取得(検証除外)"
+        all_cols_d = list(dict.fromkeys(list(merged_done.columns) + list(unmatched.columns)))
+        final_done = pd.concat([merged_done.reindex(columns=all_cols_d), unmatched.reindex(columns=all_cols_d)], ignore_index=True)
+    else:
+        final_done = done_df.copy()
+        final_done["確定オッズ"] = final_done["実オッズ"]
+        final_done["予測区分"] = "事後取得(検証除外)"
+
+    hist_file = "history_races.csv"
+    if os.path.exists(hist_file):
+        old_h = pd.read_csv(hist_file)
+        if "予測区分" not in old_h.columns:
+            old_h["予測区分"] = "従来蓄積"
+        all_cols_h = list(dict.fromkeys(list(old_h.columns) + list(final_done.columns)))
+        old_h = old_h.reindex(columns=all_cols_h)
+        final_done = final_done.reindex(columns=all_cols_h)
+        old_h["_prio"] = np.where(old_h["予測区分"] == "発走前固定", 2, np.where(old_h["予測区分"] == "従来蓄積", 1, 0))
+        final_done["_prio"] = np.where(final_done["予測区分"] == "発走前固定", 2, 0)
+        comb_h = pd.concat([old_h, final_done], ignore_index=True)
+        sort_cols = ["_prio"] + (["更新日時"] if "更新日時" in comb_h.columns else [])
+        comb_h = comb_h.sort_values(sort_cols, na_position="first").drop_duplicates(subset=["開催", "レース番号", "馬番"], keep="last").drop(columns=["_prio"])
+        comb_h.to_csv(hist_file, index=False, encoding="utf-8-sig")
+    else:
+        final_done.to_csv(hist_file, index=False, encoding="utf-8-sig")
+
+    if not snap_df.empty:
+        snap_remain = snap_df[~snap_df.apply(lambda r: (r["開催"], r["レース番号"]) in done_keys, axis=1)].copy()
+        snap_remain.to_csv(snap_file, index=False, encoding="utf-8-sig")
