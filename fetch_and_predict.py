@@ -7,6 +7,230 @@ from datetime import datetime, timedelta, timezone
 JST = timezone(timedelta(hours=9))
 now = datetime.now(JST)
 d_c = chr(46)
+import os
+import re
+import sys
+import hashlib
+import tempfile
+import urllib.error
+import urllib.request
+from datetime import datetime, timedelta, timezone
+from html.parser import HTMLParser
+from unittest.mock import patch
+
+class _KaisaiHeaderParser(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.parts = []
+
+    def handle_starttag(self, tag, attrs):
+        self.parts.append(" ")
+
+    def handle_endtag(self, tag):
+        self.parts.append(" ")
+
+    def handle_data(self, data):
+        if data:
+            self.parts.append(data)
+
+def extract_kaisai_headers_from_html(raw_html):
+    parser = _KaisaiHeaderParser()
+    parser.feed(raw_html)
+    flat_text = re.sub(r"\s+", " ", "".join(parser.parts)).strip()
+    pat = re.compile(r"(\d+)\s*回\s*(札幌|函館|福島|新潟|東京|中山|中京|京都|阪神|小倉)\s*(\d+)\s*日目?")
+    found_labels = set()
+    for m in pat.finditer(flat_text):
+        found_labels.add(f"{int(m.group(1))}回{m.group(2)}{int(m.group(3))}日")
+    return found_labels
+
+def fetch_and_sync_jra_kaisai(now_jst, d_c_char=".", kaisai_file="target_kaisai.txt"):
+    jra_places = {
+        "01": "札幌", "02": "函館", "03": "福島", "04": "新潟", "05": "東京",
+        "06": "中山", "07": "中京", "08": "京都", "09": "阪神", "10": "小倉"
+    }
+    days_to_sat = (5 - now_jst.weekday()) % 7 if now_jst.weekday() != 6 else -1
+    sat_dt = (now_jst + timedelta(days=days_to_sat)).strftime("%Y%m%d")
+    sun_dt = (now_jst + timedelta(days=days_to_sat + 1)).strftime("%Y%m%d")
+    target_dates = [sat_dt, sun_dt]
+
+    hdr = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+    }
+    valid_kaisai_all = set()
+
+    for dt_s in target_dates:
+        req_url = "".join([
+            "https", "://", "race", d_c_char, "netkeiba", d_c_char, "com",
+            "/top/race_list_sub.html?kaisai_date=", dt_s
+        ])
+        req = urllib.request.Request(req_url, headers=hdr)
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            status = getattr(resp, "status", resp.getcode())
+            if status != 200:
+                raise RuntimeError(f"HTTP status {status} for {dt_s}")
+            raw_bytes = resp.read()
+            html = None
+            for enc in ("utf-8", "euc-jp", "cp932"):
+                try:
+                    dec = raw_bytes.decode(enc)
+                    if "\ufffd" not in dec:
+                        html = dec
+                        break
+                except Exception:
+                    continue
+            if html is None or len(html) < 200:
+                raise RuntimeError(f"Decode failed or empty HTML for {dt_s}")
+
+            raw_r12 = list(dict.fromkeys(re.findall(r"race_id=(\d{12})", html)))
+            jra_r12 = [
+                r for r in raw_r12
+                if r[0:4] == dt_s[0:4]
+                and r[4:6] in jra_places
+                and 1 <= int(r[6:8]) <= 12
+                and 1 <= int(r[8:10]) <= 12
+                and 1 <= int(r[10:12]) <= 12
+            ]
+            day_k10 = sorted(list({r[:10] for r in jra_r12}))
+            html_labels = extract_kaisai_headers_from_html(html)
+
+            if len(day_k10) == 0:
+                raise RuntimeError(f"No valid JRA kaisai_id found for {dt_s}")
+            if len(day_k10) != len(html_labels):
+                raise RuntimeError(f"Header count mismatch for {dt_s}: ids={day_k10}, headers={html_labels}")
+
+            for k10 in day_k10:
+                expected_lbl = f"{int(k10[6:8])}回{jra_places[k10[4:6]]}{int(k10[8:10])}日"
+                if expected_lbl not in html_labels:
+                    raise RuntimeError(f"Kaisai label mismatch for {dt_s}: expected {expected_lbl} not in {html_labels}")
+                valid_kaisai_all.add(k10)
+
+    sorted_codes = sorted(list(valid_kaisai_all))
+    if not sorted_codes:
+        raise RuntimeError("Empty valid_kaisai_all")
+    for code in sorted_codes:
+        if not (len(code) == 10 and code.isdigit() and code[4:6] in jra_places):
+            raise RuntimeError(f"Invalid kaisai code format: {code}")
+
+    target_dir = os.path.dirname(os.path.abspath(kaisai_file)) or "."
+    tmp_path = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=target_dir, prefix=".tmp_kaisai_", delete=False) as tf:
+            tmp_path = tf.name
+            tf.write("\n".join(sorted_codes) + "\n")
+            tf.flush()
+            os.fsync(tf.fileno())
+        os.replace(tmp_path, kaisai_file)
+        tmp_path = None
+    finally:
+        if tmp_path and os.path.exists(tmp_path):
+            try:
+                os.remove(tmp_path)
+            except Exception:
+                pass
+
+    return sorted_codes
+class _MockHTTPResponse:
+    def __init__(self, body_bytes, status=200):
+        self._body = body_bytes
+        self.status = status
+
+    def getcode(self):
+        return self.status
+
+    def read(self):
+        return self._body
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        return False
+
+def _snapshot_cwd_files(paths=("target_kaisai.txt", "latest_races.csv", "history_races.csv", "pre_race_snapshots.csv")):
+    snap = {}
+    for p in paths:
+        if os.path.exists(p):
+            with open(p, "rb") as f:
+                data = f.read()
+            snap[p] = (True, os.path.getmtime(p), hashlib.sha256(data).hexdigest())
+        else:
+            snap[p] = (False, None, None)
+    return snap
+
+def _assert_raises_expected(expected_exc_types, label, func, *args, **kwargs):
+    try:
+        func(*args, **kwargs)
+    except expected_exc_types as e:
+        print(f"[OK] {label}: {e}")
+        return
+    raise AssertionError(f"{label} failed: expected {expected_exc_types} was not raised")
+
+def run_candidate_isolated_tests():
+    print("=== 候補実装の独立テスト開始（本番fetch_and_predict.py未組み込み・TemporaryDirectory隔離実行） ===")
+    cwd_before = _snapshot_cwd_files()
+    jst = timezone(timedelta(hours=9))
+    test_now = datetime(2026, 12, 11, 23, 0, tzinfo=jst)
+
+    with tempfile.TemporaryDirectory(prefix="kaisai_test_") as tmp_dir:
+        test_kaisai_path = os.path.join(tmp_dir, "target_kaisai.txt")
+        initial_dummy = "2026060501\n2026090501\n"
+        with open(test_kaisai_path, "w", encoding="utf-8") as wf:
+            wf.write(initial_dummy)
+
+        # [テスト1] 異常系：不正HTML（見出しとrace_id不一致）
+        bad_html = ("<div>5回中山3日目</div><a href='?race_id=202609050301'>1R</a>" + (" " * 250)).encode("utf-8")
+        with patch("urllib.request.urlopen", return_value=_MockHTTPResponse(bad_html, status=200)):
+            _assert_raises_expected(RuntimeError, "テスト1(不正HTML・見出し不一致)", fetch_and_sync_jra_kaisai, test_now, kaisai_file=test_kaisai_path)
+        with open(test_kaisai_path, "r", encoding="utf-8") as rf:
+            assert rf.read() == initial_dummy
+        assert not [f for f in os.listdir(tmp_dir) if f.startswith(".tmp_kaisai_")]
+
+        # [テスト2] 異常系：HTTP 500エラー
+        with patch("urllib.request.urlopen", return_value=_MockHTTPResponse(b"Server Error", status=500)):
+            _assert_raises_expected(RuntimeError, "テスト2(HTTP 500エラー)", fetch_and_sync_jra_kaisai, test_now, kaisai_file=test_kaisai_path)
+        with open(test_kaisai_path, "r", encoding="utf-8") as rf:
+            assert rf.read() == initial_dummy
+        assert not [f for f in os.listdir(tmp_dir) if f.startswith(".tmp_kaisai_")]
+
+        # [テスト3] 異常系：TimeoutError および URLError
+        for err_obj, label in [
+            (TimeoutError("timed out"), "TimeoutError"),
+            (urllib.error.URLError("Name or service not known"), "URLError"),
+        ]:
+            with patch("urllib.request.urlopen", side_effect=err_obj):
+                _assert_raises_expected(type(err_obj), f"テスト3({label})", fetch_and_sync_jra_kaisai, test_now, kaisai_file=test_kaisai_path)
+            with open(test_kaisai_path, "r", encoding="utf-8") as rf:
+                assert rf.read() == initial_dummy
+            assert not [f for f in os.listdir(tmp_dir) if f.startswith(".tmp_kaisai_")]
+
+        # [テスト4] 異常系：os.replace() 失敗時のファイル維持および一時ファイル自動削除
+        mock_valid_sat = ("<div>5回中山3日目</div><a href='?race_id=202606050301'>1R</a>" + (" " * 250)).encode("utf-8")
+        mock_valid_sun = ("<div>5回中山4日目</div><a href='?race_id=202606050401'>1R</a>" + (" " * 250)).encode("utf-8")
+        with patch("urllib.request.urlopen", side_effect=[_MockHTTPResponse(mock_valid_sat), _MockHTTPResponse(mock_valid_sun)]):
+            with patch("os.replace", side_effect=OSError("Permission denied during os.replace")):
+                _assert_raises_expected(OSError, "テスト4(os.replace失敗時の原子性保護)", fetch_and_sync_jra_kaisai, test_now, kaisai_file=test_kaisai_path)
+        with open(test_kaisai_path, "r", encoding="utf-8") as rf:
+            assert rf.read() == initial_dummy
+        leftover_tmps = [f for f in os.listdir(tmp_dir) if f.startswith(".tmp_kaisai_")]
+        assert len(leftover_tmps) == 0, f"一時ファイルが残存しています: {leftover_tmps}"
+
+        # [テスト5] 正常系：2026/12/12・12/13日程専用の実URL取得テスト（6件固定期待値）
+        synced = fetch_and_sync_jra_kaisai(test_now, kaisai_file=test_kaisai_path)
+        expected_dec12_13 = ["2026060503", "2026060504", "2026070403", "2026070404", "2026090503", "2026090504"]
+        assert synced == expected_dec12_13, f"2026/12/12-13専用期待値と不一致: {synced}"
+        with open(test_kaisai_path, "r", encoding="utf-8") as rf:
+            saved_lines = [ln.strip() for ln in rf if ln.strip()]
+        assert saved_lines == expected_dec12_13
+        assert not [f for f in os.listdir(tmp_dir) if f.startswith(".tmp_kaisai_")]
+        print(f"[OK] テスト5(2026/12/12-13日程専用・正常系実URL取得): {synced}")
+
+    # [テスト6] Colab作業ディレクトリ(カレントディレクトリ)内の同名ファイルが未変更であることを検証
+    cwd_after = _snapshot_cwd_files()
+    assert cwd_before == cwd_after, f"作業ディレクトリ内ファイルに変化があります: before={cwd_before}, after={cwd_after}"
+    print("[OK] テスト6(Colab作業ディレクトリ保護検証): 作業ディレクトリ内の対象ファイルが未変更であることを確認完了")
+
+if __name__ == "__main__":
+    run_candidate_isolated_tests()
 
 def jra_waku(tot, uma):
     if tot <= 8: return uma
@@ -92,6 +316,13 @@ if is_pre_reg:
             print("Special race_ids:", sp_race_ids)
     except Exception as e_cal:
         print("Special err:", e_cal)
+if not is_pre_reg:
+    try:
+        synced_codes = fetch_and_sync_jra_kaisai(now, d_c_char=d_c, kaisai_file="target_kaisai.txt")
+        print("Synced JRA kaisai IDs:", synced_codes)
+    except Exception as e_sync:
+        print("Kaisai sync failed (existing files untouched):", e_sync)
+        sys.exit(1)
 
 k_codes = []
 if os.path.exists("target_kaisai.txt"):
