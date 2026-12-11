@@ -371,7 +371,7 @@ elif "AI検証" in page_mode:
         cur_done["_prio"] = np.where(cur_done["予測区分"] == "発走前固定", 2, 0)
         comb_a = pd.concat([hist_df, cur_done], ignore_index=True)
         s_cols_a = ["_prio"] + (["更新日時"] if "更新日時" in comb_a.columns else [])
-            hist_df = comb_a.sort_values(s_cols_a, na_position="first").drop_duplicates(subset=["開催", "レース番号", "馬番"], keep="last").drop(columns=["_prio"])
+        hist_df = comb_a.sort_values(s_cols_a, na_position="first").drop_duplicates(subset=["開催", "レース番号", "馬番"], keep="last").drop(columns=["_prio"])
     if hist_df.empty:
         st.info("まだ確定着順データがありません。レース終了後に「🏁 本日のレース結果を取得」を実行すると自動蓄積されます。")
     else:
