@@ -478,6 +478,19 @@ elif "AI検証" in page_mode:
                     cw = "#f87171" if wr >= ap else "#cbd5e1"
                     p_h += f"<tr style='border-bottom:1px solid #334155;'><td style='padding:5px;font-weight:bold;'>{lb}</td><td style='padding:5px;text-align:right;'>{len(sub)}</td><td style='padding:5px;text-align:right;color:#94a3b8;'>{ap}%</td><td style='padding:5px;text-align:right;color:{cw};font-weight:bold;'>{wr}%</td><td style='padding:5px;text-align:right;'>{fr}%</td></tr>"
             st.markdown(f"<table style='width:100%;border-collapse:collapse;background:#1e293b;color:#f8fafc;font-size:12px;margin-bottom:12px;'><thead><tr style='background:#0f172a;color:#94a3b8;'><th style='padding:5px;text-align:left;'>予測勝率帯</th><th style='padding:5px;text-align:right;'>頭数</th><th style='padding:5px;text-align:right;'>平均予測</th><th style='padding:5px;text-align:right;'>実勝率</th><th style='padding:5px;text-align:right;'>複勝率</th></tr></thead><tbody>{p_h}</tbody></table>", unsafe_allow_html=True)
+            if "AI予測3着内率" in vdf.columns:
+                st.markdown("##### 📊 予測複勝率 vs 実複勝率（3着内確率は正確か？）")
+                fbins, flbls = [-0.1, 14.9, 29.9, 44.9, 59.9, 100.1], ["15%未満", "15〜29%", "30〜44%", "45〜59%", "60%以上"]
+                vdf["複勝率帯"] = pd.cut(vdf["AI予測3着内率"], bins=fbins, labels=flbls)
+                f_h = ""
+                for flb in reversed(flbls):
+                    fsub = vdf[vdf["複勝率帯"] == flb]
+                    if not fsub.empty:
+                        fap = round(fsub["AI予測3着内率"].mean(), 1)
+                        ffr = round(fsub["3着内"].mean() * 100, 1)
+                        fcw = "#34d399" if ffr >= fap else "#cbd5e1"
+                        f_h += f"<tr style='border-bottom:1px solid #334155;'><td style='padding:5px 6px;font-weight:bold;color:#f8fafc;'>{flb}</td><td style='padding:5px 6px;text-align:right;color:#94a3b8;'>{len(fsub)}</td><td style='padding:5px 6px;text-align:right;color:#94a3b8;'>{fap:.1f}%</td><td style='padding:5px 6px;text-align:right;font-weight:bold;color:{fcw};'>{ffr:.1f}%</td></tr>"
+                st.markdown(f"<table style='width:100%;border-collapse:collapse;background:#1e293b;border-radius:8px;overflow:hidden;font-size:12px;'><thead><tr style='background:#0f172a;color:#94a3b8;'><th style='padding:6px;text-align:left;'>予測複勝率帯</th><th style='padding:6px;text-align:right;'>頭数</th><th style='padding:6px;text-align:right;'>平均予測</th><th style='padding:6px;text-align:right;'>実複勝率</th></tr></thead><tbody>{f_h}</tbody></table>", unsafe_allow_html=True)
 
             st.markdown("#### 🎯 ③ AI印別 成績&回収率（◎○の信頼度 & 穴馬の爆発力）")
             rows_h = ""
