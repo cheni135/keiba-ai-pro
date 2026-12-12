@@ -1067,10 +1067,11 @@ else:
             pop_b = int(r["_b_pop"])
             od_b = float(r["単勝オッズ"])
             wr_b = float(r.get("AI予測勝率", 0))
+            pl_b = float(r.get("AI予測3着内率", 0))
             sc_b = float(r.get("能力スコア", 0))
             ev_b = float(r.get("期待値スコア", 0))
             ev_cb = "#fbbf24" if ev_b >= 100 else "#94a3b8"
-            stat_line = f"<div style='display:flex;gap:5px;flex-wrap:wrap;font-size:9.5px;line-height:1.2;margin-top:2px;'><span style='color:#e2e8f0;font-weight:bold;'>{pop_b}人</span><span style='color:#f87171;font-weight:bold;'>{od_b:.1f}倍</span><span style='color:#38bdf8;'>勝{wr_b:.1f}%</span><span style='color:#fbbf24;'>能{sc_b:.1f}</span><span style='color:{ev_cb};font-weight:bold;'>期{ev_b:.0f}%</span></div>"
+            stat_line = f"<div style='display:flex;gap:5px;flex-wrap:wrap;font-size:9.5px;line-height:1.15;color:#94a3b8;'><span>勝率:{wr_b:.1f}%</span><span>複勝:{pl_b:.1f}%</span><span>能力:{sc_b:.1f}</span><span style='color:{ev_cb};'>期待:{ev_b:.0f}</span></div>"
             rc = st.columns([2.7] + [0.65] * cols_n)
             next(iter(rc)).markdown(f"<div style='{row_op}display:flex;align-items:center;gap:5px;background:#1e293b;border:1px solid #334155;border-radius:7px;padding:5px 6px;'><span style='background:{wc_b};color:{wt_c};font-weight:bold;padding:2px 6px;border-radius:4px;font-size:11px;'>{u}</span>{mk_txt}<div style='min-width:0;flex:1;'><div style='color:#f8fafc;font-size:12px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'>{r['馬名']}</div>{stat_line}</div></div>", unsafe_allow_html=True)
             for ci in range(cols_n):
