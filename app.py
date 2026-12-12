@@ -381,8 +381,12 @@ elif "AI検証" in page_mode:
         is_sun = (pd.Timestamp.now(tz="Asia/Tokyo").weekday() == 6)
         today_kaisai = {k for k in this_week_kaisai if _re.search(r'(\d+)日', str(k)) and (int(_re.search(r'(\d+)日', str(k)).group(1)) % 2 == (0 if is_sun else 1))}
         vdf = (hist_df if sc_mode == "📈 全期間累計" else (hist_df[hist_df["開催"].isin(this_week_kaisai)] if sc_mode == "🗓️ 今週分" else hist_df[hist_df["開催"].isin(today_kaisai)])).copy()
-        excl_cnt = int((vdf["予測区分"] == "事後取得(検証除外)").sum()) if "予測区分" in vdf.columns else 0
-        vdf = vdf[vdf["予測区分"] != "事後取得(検証除外)"].copy() if "予測区分" in vdf.columns else vdf
+            leak_mode = st.radio("検証データ区分", ["📊 全データ表示（事後取得含む）", "🔒 発走前固定のみ（リーク除外）"], horizontal=True)
+            excl_cnt = int((vdf["予測区分"] == "事後取得(検証除外)").sum()) if "予測区分" in vdf.columns else 0
+            if leak_mode == "🔒 発走前固定のみ（リーク除外）" and "予測区分" in vdf.columns:
+                vdf = vdf[vdf["予測区分"] != "事後取得(検証除外)"].copy()
+            elif excl_cnt > 0:
+                st.caption(f"※事後取得データ {excl_cnt}頭（確定オッズ含む）を含めて表示中")
 
         vdf["1着"] = (vdf["実着順"] == 1).astype(int)
         vdf["3着内"] = (vdf["実着順"] <= 3).astype(int)
