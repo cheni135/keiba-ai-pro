@@ -346,9 +346,9 @@ if page_mode == "ホーム":
                     st.rerun()
             if len(sub_h) == 0:
                 st.info(f"{sel_day}に該当する一撃大穴馬はありません。")
-if page_mode == "データ":
-    b_all = pd.read_csv("history_races.csv") if os.path.exists("history_races.csv") else pd.DataFrame()
-    cur_b = all_df[all_df["実着順"] > 0].copy() if "実着順" in all_df.columns else pd.DataFrame()
+    if page_mode == "データ":
+        b_all = pd.read_csv("history_races.csv") if os.path.exists("history_races.csv") else pd.DataFrame()
+        cur_b = all_df[all_df["実着順"] > 0].copy() if "実着順" in all_df.columns else pd.DataFrame()
         if not cur_b.empty:
             b_all = pd.concat([b_all, cur_b], ignore_index=True).drop_duplicates(subset=["開催", "レース番号", "馬番"], keep="last") if not b_all.empty else cur_b
         if b_all.empty:
