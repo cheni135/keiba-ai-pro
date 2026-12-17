@@ -8,42 +8,21 @@ st.set_page_config(page_title="競馬AI Pro", layout="wide")
 
 st.markdown("""
 <style>
-.stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] { background-color: #f7f5ef !important; color: #1e293b !important; }
-.block-container { padding-top: 0.6rem !important; max-width: 780px !important; }
-.nav-brand { background: #133c29; color: #ffffff; padding: 12px 16px; border-radius: 12px; display: flex; align-items: center; gap: 12px; margin-bottom: 10px; box-shadow: 0 2px 8px rgba(19,60,41,0.18); }
-.nav-logo { width: 36px; height: 36px; background: #c89d2a; border-radius: 9px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.nav-title { font-size: 16px; font-weight: 800; letter-spacing: 0.03em; line-height: 1.2; color: #ffffff; }
-.nav-sub { font-size: 10px; font-weight: 700; letter-spacing: 0.1em; color: #e2c065; margin-top: 2px; }
-.sec-h { border-left: 4px solid #c89d2a; padding-left: 9px; font-size: 16px; font-weight: 800; color: #133c29; margin: 14px 0 3px 0; }
-.sec-sub { font-size: 11.5px; color: #64748b; margin-bottom: 10px; }
-.w-card { background: #ffffff; border: 1px solid #e6e2d6; border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.03); }
-.nk-card { background: #1e293b; color: #f8fafc; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
-.waku-box { width: 32px; height: 36px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; }
-.w1 { background: #ffffff; color: #111111; border: 1px solid #cbd5e1; }
-.w2 { background: #222222; color: #ffffff; }
+.nk-header { background: linear-gradient(90deg, #1e3a8a, #2563eb); color: #ffffff; padding: 12px 16px; border-radius: 8px; margin-bottom: 10px; font-weight: bold; font-size: 18px; }
+.nk-card { background: #1e2126; color: #f0f2f5; border: 1px solid #374151; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; border-radius: 8px; margin-bottom: 8px; }
+.waku-box { width: 32px; height: 36px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 16px; margin-right: 10px; flex-shrink: 0; }
+.w1 { background: #ffffff; color: #111111; }
+.w2 { background: #222222; color: #ffffff; border: 1px solid #666; }
 .w3 { background: #d93829; color: #ffffff; }
 .w4 { background: #2563eb; color: #ffffff; }
 .w5 { background: #eab308; color: #111111; }
 .w6 { background: #16a34a; color: #ffffff; }
 .w7 { background: #ea580c; color: #ffffff; }
 .w8 { background: #ec4899; color: #ffffff; }
-.odds-txt { color: #dc2626; font-weight: bold; }
-.score-pill { background: #133c29; color: #ffffff; padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: bold; }
-.g-badge { display: inline-block; padding: 2px 7px; border-radius: 5px; font-size: 10.5px; font-weight: 800; margin-right: 6px; }
-.g-g1 { background: #fef3c7; color: #b45309; border: 1px solid #f59e0b; }
-.g-g23 { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
-.g-op { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
-.news-tag { display: inline-block; background: #f1efe7; color: #133c29; border: 1px solid #dcd7c9; border-radius: 6px; font-size: 10.5px; font-weight: 700; padding: 3px 8px; min-width: 56px; text-align: center; }
+.odds-txt { color: #f87171; font-weight: bold; font-size: 16px; text-align: right; }
+.score-pill { background: #2563eb; color: #fff; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: bold; }
 </style>
-<div class="nav-brand">
-  <div class="nav-logo">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#133c29" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/></svg>
-  </div>
-  <div>
-    <div class="nav-title">競馬AI総合ナビ</div>
-    <div class="nav-sub">AI ENGINE v2.0</div>
-  </div>
-</div>
+<div class="nk-header">🏇 競馬AI Pro（netkeibaスタイル）</div>
 """, unsafe_allow_html=True)
 
 def get_gh():
@@ -79,23 +58,11 @@ with c_btn1:
 with c_btn2:
     st.link_button("⚡ 最新オッズ高速更新 (約15秒)", "shortcuts://run-shortcut?name=KeibaOddsFast", use_container_width=True)
 
-_nav_opts = ["ホーム", "レース", "競走馬", "データ", "マイページ"]
-if st.session_state.get("main_nav") not in _nav_opts:
-    st.session_state["main_nav"] = "ホーム"
-
 if "jump_tab" in st.session_state:
     import re
-    _jt = str(st.session_state.pop("jump_tab"))
-    if "出馬表" in _jt or "買い目" in _jt or "レース" in _jt:
-        st.session_state["main_nav"] = "レース"
-        if "買い目" in _jt:
-            st.session_state["race_sub_nav"] = "買い目"
-        else:
-            st.session_state["race_sub_nav"] = "出馬表・AI予想"
-    elif _jt in _nav_opts:
-        st.session_state["main_nav"] = _jt
-    j_ks = st.session_state.pop("jump_ks", None)
-    j_rn = st.session_state.pop("jump_rn", None)
+    st.session_state["main_nav"] = st.session_state.pop("jump_tab")
+    j_ks = st.session_state.pop("jump_ks", "")
+    j_rn = st.session_state.pop("jump_rn", "")
     if j_ks:
         st.session_state["jump_k"] = j_ks
         st.session_state["race_ks_sel"] = j_ks
@@ -107,21 +74,8 @@ if "jump_tab" in st.session_state:
         rk_s = next(iter(str(j_rn).split(" ", 1)))
         st.session_state["jump_rk"] = rk_s
         st.session_state["race_no_sel"] = rk_s
-
-st.markdown("""
-<style>
-div.st-key-main_nav div[role="radiogroup"] { display: flex !important; width: 100% !important; background: #ffffff !important; border: 1px solid #e6e2d6 !important; border-radius: 12px !important; padding: 4px !important; gap: 2px !important; }
-div.st-key-main_nav button { flex: 1 !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 3px !important; padding: 7px 2px !important; border-radius: 9px !important; border: none !important; background: transparent !important; color: #64748b !important; font-size: 11px !important; font-weight: 600 !important; }
-div.st-key-main_nav button[aria-checked="true"] { background: #f3efe4 !important; color: #133c29 !important; font-weight: 800 !important; }
-div.st-key-main_nav button::before { content: ""; display: block; width: 18px; height: 18px; background-size: contain; background-repeat: no-repeat; background-position: center; }
-div.st-key-main_nav button:nth-of-type(1)::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/%3E%3Cpolyline points='9 22 9 12 15 12 15 22'/%3E%3C/svg%3E"); }
-div.st-key-main_nav button:nth-of-type(2)::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z'/%3E%3Cline x1='4' y1='22' x2='4' y2='15'/%3E%3C/svg%3E"); }
-div.st-key-main_nav button:nth-of-type(3)::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 4a4 4 0 0 0-4 4v2a4 4 0 0 1-4 4H6a2 2 0 0 0-2 2v4h16v-8a8 8 0 0 0-2-8z'/%3E%3C/svg%3E"); }
-div.st-key-main_nav button:nth-of-type(4)::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cline x1='18' y1='20' x2='18' y2='10'/%3E%3Cline x1='12' y1='20' x2='12' y2='4'/%3E%3Cline x1='6' y1='20' x2='6' y2='14'/%3E%3C/svg%3E"); }
-div.st-key-main_nav button:nth-of-type(5)::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='12' cy='7' r='4'/%3E%3C/svg%3E"); }
-</style>
-""", unsafe_allow_html=True)
-page_mode = st.segmented_control("メニュー", _nav_opts, key="main_nav", label_visibility="collapsed") or "ホーム"
+st.markdown("<style>div.st-key-main_nav,div.st-key-main_nav>div,div.st-key-main_nav>div>div,div.st-key-main_nav div[data-testid='stButtonGroup']{width:100% !important;max-width:100% !important;display:block !important;}div.st-key-main_nav div[role='radiogroup']{display:grid !important;grid-template-columns:repeat(6,1fr) !important;width:100% !important;background:transparent !important;padding:0 !important;border:none !important;gap:6px !important;margin:6px 0 10px 0 !important;}div.st-key-main_nav button{width:100% !important;min-width:0 !important;background:#1e293b !important;color:#f8fafc !important;border:1px solid #334155 !important;border-radius:8px !important;padding:9px 2px !important;font-size:12px !important;font-weight:bold !important;white-space:nowrap !important;justify-content:center !important;}div.st-key-main_nav button:nth-of-type(1){grid-column:span 6 !important;border-left:5px solid #38bdf8 !important;}div.st-key-main_nav button:nth-of-type(2){grid-column:span 2 !important;border-left:5px solid #ef4444 !important;}div.st-key-main_nav button:nth-of-type(3){grid-column:span 2 !important;border-left:5px solid #3b82f6 !important;}div.st-key-main_nav button:nth-of-type(4){grid-column:span 2 !important;border-left:5px solid #f59e0b !important;}div.st-key-main_nav button:nth-of-type(5){grid-column:span 3 !important;border-left:5px solid #10b981 !important;}div.st-key-main_nav button:nth-of-type(6){grid-column:span 3 !important;border-left:5px solid #8b5cf6 !important;}div.st-key-main_nav button:nth-of-type(1):is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive'],[data-testid='stBaseButton-segmented_controlActive']){background:#0284c7 !important;border:1px solid #38bdf8 !important;box-shadow:0 0 8px rgba(56,189,248,0.5) !important;}div.st-key-main_nav button:nth-of-type(2):is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive'],[data-testid='stBaseButton-segmented_controlActive']){background:#dc2626 !important;border:1px solid #f87171 !important;box-shadow:0 0 8px rgba(239,68,68,0.5) !important;}div.st-key-main_nav button:nth-of-type(3):is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive'],[data-testid='stBaseButton-segmented_controlActive']){background:#2563eb !important;border:1px solid #60a5fa !important;box-shadow:0 0 8px rgba(59,130,246,0.5) !important;}div.st-key-main_nav button:nth-of-type(4):is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive'],[data-testid='stBaseButton-segmented_controlActive']){background:#d97706 !important;border:1px solid #fbbf24 !important;box-shadow:0 0 8px rgba(245,158,11,0.5) !important;}div.st-key-main_nav button:nth-of-type(5):is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive'],[data-testid='stBaseButton-segmented_controlActive']){background:#059669 !important;border:1px solid #34d399 !important;box-shadow:0 0 8px rgba(16,185,129,0.5) !important;}div.st-key-main_nav button:nth-of-type(6):is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive'],[data-testid='stBaseButton-segmented_controlActive']){background:#7c3aed !important;border:1px solid #a78bfa !important;box-shadow:0 0 8px rgba(139,92,246,0.5) !important;}</style>", unsafe_allow_html=True)
+page_mode = st.segmented_control("メニュー", ["🏠 ホーム", "勝負レース", "出馬表", "買い目", "馬場傾向", "AI検証"], default="🏠 ホーム", label_visibility="collapsed", key="main_nav") or "🏠 ホーム"
 
 if not os.path.exists("latest_races.csv"): st.stop()
 all_df = pd.read_csv("latest_races.csv")
@@ -253,7 +207,7 @@ if "ホーム" in page_mode:
         with ecols[idx_e]:
             st.markdown(f"<div style='background:#1e293b;border:1px solid #334155;border-top:3px solid #38bdf8;border-radius:8px;padding:8px 9px;margin-bottom:10px;'><div style='font-size:10.5px;color:#38bdf8;font-weight:bold;margin-bottom:3px;'>{er['開催']} {int(er['レース番号'])}R</div><div style='font-size:12px;font-weight:bold;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'>{int(er['馬番'])} {er['馬名']}</div><div style='font-size:10.5px;color:#cbd5e1;margin-top:3px;'>単勝 <b style='color:#f87171;'>{float(er['単勝オッズ']):.1f}倍</b> / 能力 <b style='color:#4ade80;'>{float(er.get('能力スコア',0)):.1f}点</b></div></div>", unsafe_allow_html=True)
 
-if page_mode == "ホーム":
+elif "勝負レース" in page_mode:
     import re
     st.markdown("<style>div.st-key-sr_day_sel{margin-top:-12px !important;margin-bottom:-8px !important;}</style>", unsafe_allow_html=True)
     max_day_sr = {}
@@ -346,8 +300,8 @@ if page_mode == "ホーム":
                     st.rerun()
             if len(sub_h) == 0:
                 st.info(f"{sel_day}に該当する一撃大穴馬はありません。")
-    if page_mode == "データ":
-        b_all = pd.read_csv("history_races.csv") if os.path.exists("history_races.csv") else pd.DataFrame()
+elif "馬場傾向" in page_mode:
+        b_all = pd.read_csv("history_races.csv", encoding="utf-8-sig") if os.path.exists("history_races.csv") else pd.DataFrame()
         cur_b = all_df[all_df["実着順"] > 0].copy() if "実着順" in all_df.columns else pd.DataFrame()
         if not cur_b.empty:
             b_all = pd.concat([b_all, cur_b], ignore_index=True).drop_duplicates(subset=["開催", "レース番号", "馬番"], keep="last") if not b_all.empty else cur_b
@@ -400,8 +354,7 @@ if page_mode == "ホーム":
                     cr = "#f87171" if nr >= 100 else "#cbd5e1"
                     kh += f"<tr style='border-bottom:1px solid #334155;text-align:right;'><td style='text-align:left;font-weight:bold;color:#38bdf8;padding:6px 6px;'>{q}</td><td>{of}%</td><td style='color:{cf};font-weight:bold;'>{nf}%</td><td>{or_}%</td><td style='color:{cr};font-weight:bold;padding-right:6px;'>{nr}%</td></tr>"
                 st.markdown(f"<table style='width:100%;border-collapse:collapse;background:#1e293b;color:#f8fafc;font-size:12px;border-radius:8px;overflow:hidden;'><thead><tr style='background:#0f172a;color:#94a3b8;text-align:right;'><th style='text-align:left;padding:6px 6px;'>脚質</th><th>{old_lbl}複</th><th>今週複</th><th>{old_lbl}単回</th><th style='padding-right:6px;'>今週単回</th></tr></thead><tbody>{kh}</tbody></table>", unsafe_allow_html=True)
-elif page_mode == "マイページ":
-    st.markdown("<div class='sec-h'>マイページ</div><div class='sec-sub'>予想精度の検証・お気に入り・メモを管理</div>", unsafe_allow_html=True)
+elif "AI検証" in page_mode:
     st.link_button("🏁 本日のレース結果を取得 (約15秒)", "shortcuts://run-shortcut?name=%E7%AB%B6%E9%A6%AC%E7%B5%90%E6%9E%9C%E6%9B%B4%E6%96%B0", use_container_width=True)
     st.subheader("📊 能力スコア・予測勝率・実着順 三者比較分析")
     hist_df = pd.read_csv("history_races.csv")
@@ -933,9 +886,7 @@ else:
     smm = {int(r["馬番"]): str(r["Myメモ"]) for _, r in rp.iterrows()}
     rdf = rdf.assign(AI印=tuple(amap.get(int(u), "") for u in rdf["馬番"]))
 
-    if page_mode == "レース":
-        race_sub = st.segmented_control("レース表示", ["出馬表・AI予想", "買い目"], key="race_sub_nav", label_visibility="collapsed") or "出馬表・AI予想"
-    if page_mode == "レース" and race_sub == "出馬表・AI予想":
+    if "出馬表" in page_mode:
         st.markdown("<style>div.st-key-all_h_sort,div.st-key-all_h_sort>div,div.st-key-all_h_sort div[data-testid='stButtonGroup']{width:100% !important;}div.st-key-all_h_sort div[role='radiogroup']{display:grid !important;grid-template-columns:repeat(4,1fr) !important;width:100% !important;background:#0f172a !important;padding:4px !important;border-radius:8px !important;border:1px solid #334155 !important;gap:4px !important;margin-bottom:8px !important;}div.st-key-all_h_sort button{width:100% !important;min-width:0 !important;background:transparent !important;color:#94a3b8 !important;border:1px solid transparent !important;border-radius:6px !important;padding:6px 0 !important;font-size:11px !important;font-weight:bold !important;white-space:nowrap !important;justify-content:center !important;}div.st-key-all_h_sort button[kind='segmented_controlActive'],div.st-key-all_h_sort button[aria-pressed='true'],div.st-key-all_h_sort button[aria-checked='true']{background:#0284c7 !important;border-color:#38bdf8 !important;color:#ffffff !important;box-shadow:0 0 6px rgba(56,189,248,0.4) !important;}div[data-testid='stHorizontalBlock']:has(span.my-mk-anchor){display:flex !important;flex-direction:row !important;flex-wrap:nowrap !important;align-items:stretch !important;gap:6px !important;margin-bottom:7px !important;}div[data-testid='stHorizontalBlock']:has(span.my-mk-anchor)>div:nth-child(1){flex:0 0 42px !important;width:42px !important;min-width:42px !important;max-width:42px !important;}div[data-testid='stHorizontalBlock']:has(span.my-mk-anchor)>div:nth-child(2){flex:1 1 auto !important;min-width:0 !important;}div[data-testid='stHorizontalBlock']:has(span.my-mk-anchor) button{height:100% !important;min-height:46px !important;padding:0 !important;background:#1e293b !important;border:1px solid #334155 !important;border-radius:8px !important;color:#fbbf24 !important;font-size:16px !important;font-weight:bold !important;}summary.ai-det-sum{list-style:none;cursor:pointer;font-size:11px;color:#38bdf8;font-weight:bold;padding:5px 0 1px 0;user-select:none;}summary.ai-det-sum::-webkit-details-marker{display:none;}</style>", unsafe_allow_html=True)
         a_so = st.segmented_control("一覧並替", ["馬番順", "能力順", "期待値", "人気順"], default="馬番順", label_visibility="collapsed", key="all_h_sort") or "馬番順"
         rdf["_pop"] = rdf["単勝オッズ"].rank(method="min", ascending=True).astype(int)
@@ -1024,8 +975,8 @@ else:
             sum_rows += f"<tr style='{tr_bg}border-bottom:1px solid #334155;font-size:11px;'><td style='padding:4px 2px;text-align:center;font-weight:bold;color:{my_c}'>{my_m}</td><td style='padding:4px 2px;text-align:center;font-weight:bold;color:{ai_c};'>{ai_m}</td><td style='padding:4px 5px;white-space:nowrap;'><span style='display:inline-block;width:16px;text-align:center;background:{wc};color:{'#0f172a' if int(r.get('枠番',1)) in (1,5) else '#ffffff'};font-weight:bold;border-radius:3px;margin-right:4px;font-size:10px;'>{u_no}</span><b style='color:#f8fafc;'>{r['馬名']}</b></td><td style='padding:4px 3px;text-align:center;{rk_bg(pop_n)}'>{pop_n}</td><td style='padding:4px 4px;text-align:right;{od_st}'>{od_v:.1f}</td><td style='padding:4px 4px;text-align:right;{rk_bg(wr_rk)}'>{wr_v:.1f}%</td><td style='padding:4px 4px;text-align:right;{rk_bg(ev_rk)}'>{ev_v:.0f}%</td></tr>"
         st.markdown(f"<table style='width:100%;border-collapse:collapse;background:#0f172a;border:1px solid #334155;border-radius:6px;overflow:hidden;margin-bottom:12px;'><thead><tr style='background:#0f172a;color:#94a3b8;font-size:10px;border-bottom:1px solid #334155;'><th style='padding:5px 2px;'>自</th><th style='padding:5px 2px;'>AI</th><th style='padding:5px 5px;text-align:left;'>馬番・馬名</th><th style='padding:5px 3px;'>人気</th><th style='padding:5px 4px;text-align:right;'>オッズ</th><th style='padding:5px 4px;text-align:right;'>勝率</th><th style='padding:5px 4px;text-align:right;'>期待</th></tr></thead><tbody>{sum_rows}</tbody></table>", unsafe_allow_html=True)
 
-    if page_mode == "競走馬":
-        st.markdown("<div class='sec-h'>競走馬データベース</div><div class='sec-sub'>STEP 2 で馬名検索・近走成績・メモ機能を実装します</div>", unsafe_allow_html=True)
+    elif "買い目" in page_mode:
+        st.markdown("<style>div[data-testid='stHorizontalBlock']{display:flex !important;flex-direction:row !important;flex-wrap:nowrap !important;align-items:center !important;gap:5px !important;}div[data-testid='column'],div[data-testid='stColumn']{min-width:0 !important;}div.st-key-buy_mode_sel,div.st-key-buy_mode_sel>div,div.st-key-buy_mode_sel div[data-testid='stButtonGroup'],div.st-key-buy_fm_sel,div.st-key-buy_fm_sel>div,div.st-key-buy_fm_sel div[data-testid='stButtonGroup'],div.st-key-buy_so_sel,div.st-key-buy_so_sel>div,div.st-key-buy_so_sel div[data-testid='stButtonGroup'],div.st-key-buy_pts_sel,div.st-key-buy_pts_sel>div,div.st-key-buy_pts_sel div[data-testid='stButtonGroup']{width:100% !important;max-width:100% !important;display:block !important;}div.st-key-buy_mode_sel div[role='radiogroup']{display:grid !important;grid-template-columns:1fr 1fr !important;width:100% !important;background:#0f172a !important;padding:4px !important;border-radius:8px !important;border:1px solid #334155 !important;gap:6px !important;margin-bottom:6px !important;}div.st-key-buy_mode_sel button{width:100% !important;background:transparent !important;color:#94a3b8 !important;border:1px solid transparent !important;border-radius:6px !important;padding:7px 0 !important;font-size:12.5px !important;font-weight:bold !important;justify-content:center !important;}div.st-key-buy_mode_sel button:is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive']){background:#0284c7 !important;border-color:#38bdf8 !important;color:#ffffff !important;}div.st-key-buy_fm_sel div[role='radiogroup'],div.st-key-buy_so_sel div[role='radiogroup']{display:grid !important;grid-template-columns:1fr 1fr !important;width:100% !important;background:#1e293b !important;padding:3px !important;border-radius:7px !important;border:1px solid #334155 !important;gap:3px !important;}div.st-key-buy_fm_sel button,div.st-key-buy_so_sel button{width:100% !important;min-width:0 !important;background:transparent !important;color:#94a3b8 !important;border:none !important;border-radius:5px !important;padding:6px 0 !important;font-size:11.5px !important;font-weight:bold !important;justify-content:center !important;}div.st-key-buy_fm_sel button:is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive']),div.st-key-buy_so_sel button:is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive']){background:#334155 !important;color:#f8fafc !important;}div.st-key-buy_pts_sel div[role='radiogroup']{display:grid !important;grid-template-columns:repeat(6,1fr) !important;width:100% !important;gap:4px !important;margin:6px 0 8px 0 !important;}div.st-key-buy_pts_sel button{width:100% !important;min-width:0 !important;background:#1e293b !important;color:#cbd5e1 !important;border:1px solid #334155 !important;border-radius:6px !important;padding:6px 0 !important;font-size:11.5px !important;font-weight:bold !important;justify-content:center !important;}div.st-key-buy_pts_sel button:is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive']){background:#dc2626 !important;border-color:#f87171 !important;color:#ffffff !important;}div[data-testid='stNumberInput'] input{padding:4px 6px !important;font-size:13px !important;}div[data-testid='stButton'] button{padding:2px 0 !important;min-height:34px !important;font-size:13px !important;font-weight:bold !important;}</style>", unsafe_allow_html=True)
         b_mode = st.segmented_control("モード", ["🤖 AI買い目", "✍️ 自分買い目"], default="🤖 AI買い目", label_visibility="collapsed", key="buy_mode_sel") or "🤖 AI買い目"
         c_bt, c_fm = st.columns([1.2, 1.4])
         bt = c_bt.selectbox("券種", ("単勝", "複勝", "単複", "枠連", "馬連", "ワイド", "馬連ワイド", "馬単", "3連複", "3連単"), index=8, label_visibility="collapsed", key=f"bt_{sk}_{sr}")
