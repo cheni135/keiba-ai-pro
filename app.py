@@ -137,14 +137,19 @@ for _bk, _blbl, _bset, _bsvg in _bnav_defs:
 st.markdown(f"""
 <style>
 [data-testid="stHeader"] {{ background: transparent !important; pointer-events: none !important; }}
-.block-container {{ padding-top: calc(68px + env(safe-area-inset-top)) !important; padding-bottom: 24px !important; }}
-.fixed-top-nav {{ position: fixed; top: 0; left: 0; right: 0; z-index: 999999 !important; background: #ffffff; border-bottom: 1px solid #dcd7c9; display: flex; justify-content: space-around; align-items: center; padding: calc(6px + env(safe-area-inset-top)) 2px 6px 2px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }}
+.block-container {{ padding-top: calc(114px + env(safe-area-inset-top)) !important; padding-bottom: 24px !important; }}
+.fixed-top-wrap {{ position: fixed; top: 0; left: 0; right: 0; z-index: 999999 !important; background: #ffffff; border-bottom: 1px solid #dcd7c9; padding-top: env(safe-area-inset-top); box-shadow: 0 2px 10px rgba(0,0,0,0.08); }}
+.top-brand-bar {{ background: linear-gradient(90deg, #1e3a8a 0%, #2563eb 100%); color: #ffffff; font-size: 15px; font-weight: 800; padding: 9px 14px; text-align: center; letter-spacing: 0.02em; }}
+.fixed-top-nav {{ display: flex; justify-content: space-around; align-items: center; padding: 6px 2px; background: #ffffff; }}
 .bnav-link {{ flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none !important; color: #334155 !important; font-size: 10.5px; font-weight: 700; padding: 2px 0; opacity: 1 !important; -webkit-tap-highlight-color: transparent; }}
 .bnav-link svg {{ stroke: #334155 !important; opacity: 1 !important; }}
 .bnav-link.bnav-act {{ color: #133c29 !important; font-weight: 900; }}
 .bnav-link.bnav-act svg {{ stroke: #b45309 !important; }}
 </style>
-<nav class="fixed-top-nav">{_bnav_links}</nav>
+<div class="fixed-top-wrap">
+  <div class="top-brand-bar">競馬AI Pro (netkeibaスタイル)</div>
+  <nav class="fixed-top-nav">{_bnav_links}</nav>
+</div>
 """, unsafe_allow_html=True)
 
 
