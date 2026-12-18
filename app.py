@@ -119,11 +119,11 @@ st.session_state["_bseq_counter"] = _next_bseq
 _base_qp = {k: v for k, v in st.query_params.items() if k not in ("bnav", "bseq")}
 _cur_mnav = str(page_mode)
 _bnav_defs = [
-    ("home", "ホーム", {"🏠 ホーム"}, '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>'),
-    ("race", "レース", {"出馬表", "買い目"}, '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>'),
-    ("horse", "競走馬", {"競走馬"}, '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 4a4 4 0 0 0-4 4v2a4 4 0 0 1-4 4H6a2 2 0 0 0-2 2v4h16v-8a8 8 0 0 0-2-8z"/></svg>'),
-    ("data", "データ", {"馬場傾向"}, '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>'),
-    ("mypage", "マイページ", {"AI検証"}, '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>'),
+    ("home", "ホーム", {"🏠 ホーム"}, '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>'),
+    ("race", "レース", {"出馬表", "買い目"}, '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4v17"/><path d="M5 4h12l-2.5 4.5L17 13H5"/></svg>'),
+    ("horse", "競走馬", {"競走馬"}, '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v8a5 5 0 0 0 10 0V4"/><path d="M5.5 4h3"/><path d="M15.5 4h3"/><circle cx="7.5" cy="9" r="0.8" fill="currentColor"/><circle cx="16.5" cy="9" r="0.8" fill="currentColor"/><circle cx="9.2" cy="14.5" r="0.8" fill="currentColor"/><circle cx="14.8" cy="14.5" r="0.8" fill="currentColor"/></svg>'),
+    ("data", "データ", {"馬場傾向"}, '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="20" x2="6" y2="13"/><line x1="12" y1="20" x2="12" y2="5"/><line x1="18" y1="20" x2="18" y2="10"/></svg>'),
+    ("mypage", "マイページ", {"AI検証"}, '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>'),
 ]
 _bnav_links = ""
 for _bk, _blbl, _bset, _bsvg in _bnav_defs:
@@ -138,10 +138,11 @@ st.markdown(f"""
 <style>
 [data-testid="stHeader"] {{ background: transparent !important; pointer-events: none !important; }}
 .block-container {{ padding-top: calc(68px + env(safe-area-inset-top)) !important; padding-bottom: 24px !important; }}
-.fixed-top-nav {{ position: fixed; top: 0; left: 0; right: 0; z-index: 999999 !important; background: #ffffff; border-bottom: 1px solid #e6e2d6; display: flex; justify-content: space-around; align-items: center; padding: calc(6px + env(safe-area-inset-top)) 2px 6px 2px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }}
-.bnav-link {{ flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none !important; color: #64748b !important; font-size: 10.5px; font-weight: 600; padding: 2px 0; -webkit-tap-highlight-color: transparent; }}
-.bnav-link.bnav-act {{ color: #133c29 !important; font-weight: 800; }}
-.bnav-link.bnav-act svg {{ stroke: #c89d2a; }}
+.fixed-top-nav {{ position: fixed; top: 0; left: 0; right: 0; z-index: 999999 !important; background: #ffffff; border-bottom: 1px solid #dcd7c9; display: flex; justify-content: space-around; align-items: center; padding: calc(6px + env(safe-area-inset-top)) 2px 6px 2px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }}
+.bnav-link {{ flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none !important; color: #334155 !important; font-size: 10.5px; font-weight: 700; padding: 2px 0; opacity: 1 !important; -webkit-tap-highlight-color: transparent; }}
+.bnav-link svg {{ stroke: #334155 !important; opacity: 1 !important; }}
+.bnav-link.bnav-act {{ color: #133c29 !important; font-weight: 900; }}
+.bnav-link.bnav-act svg {{ stroke: #b45309 !important; }}
 </style>
 <nav class="fixed-top-nav">{_bnav_links}</nav>
 """, unsafe_allow_html=True)
