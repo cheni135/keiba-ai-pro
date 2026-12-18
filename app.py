@@ -134,14 +134,17 @@ for _bk, _blbl, _bset, _bsvg in _bnav_defs:
     _href_str = "?" + urlencode(_qp_merged, doseq=True)
     _bnav_links += f"<a href='{_href_str}' target='_self' class='{_bcls}'>{_bsvg}<span>{_blbl}</span></a>"
 
+st.markdown(f"""
 <style>
-[data-testid="stDecoration"], [data-testid="manage-app-button"], .stAppDeployButton, viewer-badge, #MainMenu, footer { display: none !important; visibility: hidden !important; pointer-events: none !important; }
+[data-testid="stDecoration"], [data-testid="manage-app-button"], .stAppDeployButton, viewer-badge, #MainMenu, footer {{ display: none !important; visibility: hidden !important; pointer-events: none !important; }}
 .block-container {{ padding-bottom: calc(92px + env(safe-area-inset-bottom)) !important; }}
 .fixed-bottom-nav {{ position: fixed; bottom: 0; left: 0; right: 0; z-index: 2147483647 !important; background: #ffffff; border-top: 1px solid #e6e2d6; display: flex; justify-content: space-around; align-items: center; padding: 6px 2px calc(6px + env(safe-area-inset-bottom)) 2px; box-shadow: 0 -2px 10px rgba(0,0,0,0.08); }}
 .bnav-link {{ flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none !important; color: #64748b !important; font-size: 10.5px; font-weight: 600; padding: 2px 0; -webkit-tap-highlight-color: transparent; }}
 .bnav-link.bnav-act {{ color: #133c29 !important; font-weight: 800; }}
 .bnav-link.bnav-act svg {{ stroke: #c89d2a; }}
 </style>
+<nav class="fixed-bottom-nav">{_bnav_links}</nav>
+""", unsafe_allow_html=True)
 
 
 if not os.path.exists("latest_races.csv"): st.stop()
