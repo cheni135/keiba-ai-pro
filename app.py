@@ -431,7 +431,6 @@ elif "馬場傾向" in page_mode:
                     kh += f"<tr style='border-bottom:1px solid #334155;text-align:right;'><td style='text-align:left;font-weight:bold;color:#38bdf8;padding:6px 6px;'>{q}</td><td>{of}%</td><td style='color:{cf};font-weight:bold;'>{nf}%</td><td>{or_}%</td><td style='color:{cr};font-weight:bold;padding-right:6px;'>{nr}%</td></tr>"
                 st.markdown(f"<table style='width:100%;border-collapse:collapse;background:#1e293b;color:#f8fafc;font-size:12px;border-radius:8px;overflow:hidden;'><thead><tr style='background:#0f172a;color:#94a3b8;text-align:right;'><th style='text-align:left;padding:6px 6px;'>脚質</th><th>{old_lbl}複</th><th>今週複</th><th>{old_lbl}単回</th><th style='padding-right:6px;'>今週単回</th></tr></thead><tbody>{kh}</tbody></table>", unsafe_allow_html=True)
 elif "AI検証" in page_mode:
-    st.link_button("🏁 本日のレース結果を取得 (約15秒)", "shortcuts://run-shortcut?name=%E7%AB%B6%E9%A6%AC%E7%B5%90%E6%9E%9C%E6%9B%B4%E6%96%B0", use_container_width=True)
     st.subheader("📊 能力スコア・予測勝率・実着順 三者比較分析")
     hist_df = pd.read_csv("history_races.csv")
     if "予測区分" not in hist_df.columns:
@@ -449,7 +448,7 @@ elif "AI検証" in page_mode:
         s_cols_a = ["_prio"] + (["更新日時"] if "更新日時" in comb_a.columns else [])
         hist_df = comb_a.sort_values(s_cols_a, na_position="first").drop_duplicates(subset=["開催", "レース番号", "馬番"], keep="last").drop(columns=["_prio"])
     if hist_df.empty:
-        st.info("まだ確定着順データがありません。レース終了後に「🏁 本日のレース結果を取得」を実行すると自動蓄積されます。")
+        st.info("まだ確定着順データがありません。")
     else:
         sc_mode = st.radio("集計期間", ("📈 全期間累計", "🗓️ 今週分", "📅 本日分のみ"), horizontal=True)
         import re as _re
