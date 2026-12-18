@@ -57,6 +57,36 @@ with c_btn1:
     st.link_button("🔄 全体データ更新 (出馬表+オッズ)", "shortcuts://run-shortcut?name=KeibaAIUpdate", use_container_width=True)
 with c_btn2:
     st.link_button("⚡ 最新オッズ高速更新 (約15秒)", "shortcuts://run-shortcut?name=KeibaOddsFast", use_container_width=True)
+from urllib.parse import urlencode
+
+_bnav_map = {
+    "home": "🏠 ホーム",
+    "race": "出馬表",
+    "horse": "競走馬",
+    "data": "馬場傾向",
+    "mypage": "AI検証",
+}
+_q_bnav = st.query_params.get("bnav")
+_q_bseq = st.query_params.get("bseq")
+if "jump_tab" in st.session_state:
+    st.session_state.pop("_bnav_override", None)
+    st.session_state.pop("_top_before_horse", None)
+    if _q_bseq is not None:
+        st.session_state["_last_bseq"] = _q_bseq
+elif (
+    _q_bnav in _bnav_map
+    and _q_bseq is not None
+    and _q_bseq != st.session_state.get("_last_bseq")
+):
+    _target_v = _bnav_map[_q_bnav]
+    st.session_state["_last_bseq"] = _q_bseq
+    if _target_v == "競走馬":
+        st.session_state["_bnav_override"] = "競走馬"
+        st.session_state["_top_before_horse"] = st.session_state.get("main_nav", "🏠 ホーム")
+    else:
+        st.session_state.pop("_bnav_override", None)
+        st.session_state.pop("_top_before_horse", None)
+        st.session_state["main_nav"] = _target_v
 
 if "jump_tab" in st.session_state:
     import re
@@ -76,6 +106,45 @@ if "jump_tab" in st.session_state:
         st.session_state["race_no_sel"] = rk_s
 st.markdown("<style>div.st-key-main_nav,div.st-key-main_nav>div,div.st-key-main_nav>div>div,div.st-key-main_nav div[data-testid='stButtonGroup']{width:100% !important;max-width:100% !important;display:block !important;}div.st-key-main_nav div[role='radiogroup']{display:grid !important;grid-template-columns:repeat(6,1fr) !important;width:100% !important;background:transparent !important;padding:0 !important;border:none !important;gap:6px !important;margin:6px 0 10px 0 !important;}div.st-key-main_nav button{width:100% !important;min-width:0 !important;background:#1e293b !important;color:#f8fafc !important;border:1px solid #334155 !important;border-radius:8px !important;padding:9px 2px !important;font-size:12px !important;font-weight:bold !important;white-space:nowrap !important;justify-content:center !important;}div.st-key-main_nav button:nth-of-type(1){grid-column:span 6 !important;border-left:5px solid #38bdf8 !important;}div.st-key-main_nav button:nth-of-type(2){grid-column:span 2 !important;border-left:5px solid #ef4444 !important;}div.st-key-main_nav button:nth-of-type(3){grid-column:span 2 !important;border-left:5px solid #3b82f6 !important;}div.st-key-main_nav button:nth-of-type(4){grid-column:span 2 !important;border-left:5px solid #f59e0b !important;}div.st-key-main_nav button:nth-of-type(5){grid-column:span 3 !important;border-left:5px solid #10b981 !important;}div.st-key-main_nav button:nth-of-type(6){grid-column:span 3 !important;border-left:5px solid #8b5cf6 !important;}div.st-key-main_nav button:nth-of-type(1):is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive'],[data-testid='stBaseButton-segmented_controlActive']){background:#0284c7 !important;border:1px solid #38bdf8 !important;box-shadow:0 0 8px rgba(56,189,248,0.5) !important;}div.st-key-main_nav button:nth-of-type(2):is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive'],[data-testid='stBaseButton-segmented_controlActive']){background:#dc2626 !important;border:1px solid #f87171 !important;box-shadow:0 0 8px rgba(239,68,68,0.5) !important;}div.st-key-main_nav button:nth-of-type(3):is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive'],[data-testid='stBaseButton-segmented_controlActive']){background:#2563eb !important;border:1px solid #60a5fa !important;box-shadow:0 0 8px rgba(59,130,246,0.5) !important;}div.st-key-main_nav button:nth-of-type(4):is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive'],[data-testid='stBaseButton-segmented_controlActive']){background:#d97706 !important;border:1px solid #fbbf24 !important;box-shadow:0 0 8px rgba(245,158,11,0.5) !important;}div.st-key-main_nav button:nth-of-type(5):is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive'],[data-testid='stBaseButton-segmented_controlActive']){background:#059669 !important;border:1px solid #34d399 !important;box-shadow:0 0 8px rgba(16,185,129,0.5) !important;}div.st-key-main_nav button:nth-of-type(6):is([aria-checked='true'],[aria-pressed='true'],[kind='segmented_controlActive'],[data-testid='stBaseButton-segmented_controlActive']){background:#7c3aed !important;border:1px solid #a78bfa !important;box-shadow:0 0 8px rgba(139,92,246,0.5) !important;}</style>", unsafe_allow_html=True)
 page_mode = st.segmented_control("メニュー", ["🏠 ホーム", "勝負レース", "出馬表", "買い目", "馬場傾向", "AI検証"], default="🏠 ホーム", label_visibility="collapsed", key="main_nav") or "🏠 ホーム"
+if st.session_state.get("_bnav_override") == "競走馬":
+    _tb_horse = st.session_state.get("_top_before_horse", "🏠 ホーム")
+    if page_mode != _tb_horse:
+        st.session_state.pop("_bnav_override", None)
+        st.session_state.pop("_top_before_horse", None)
+    else:
+        page_mode = "競走馬"
+
+_next_bseq = int(st.session_state.get("_bseq_counter", 0)) + 1
+st.session_state["_bseq_counter"] = _next_bseq
+_base_qp = {k: v for k, v in st.query_params.items() if k not in ("bnav", "bseq")}
+_cur_mnav = str(page_mode)
+_bnav_defs = [
+    ("home", "ホーム", {"🏠 ホーム"}, '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>'),
+    ("race", "レース", {"出馬表", "買い目"}, '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>'),
+    ("horse", "競走馬", {"競走馬"}, '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 4a4 4 0 0 0-4 4v2a4 4 0 0 1-4 4H6a2 2 0 0 0-2 2v4h16v-8a8 8 0 0 0-2-8z"/></svg>'),
+    ("data", "データ", {"馬場傾向"}, '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>'),
+    ("mypage", "マイページ", {"AI検証"}, '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>'),
+]
+_bnav_links = ""
+for _bk, _blbl, _bset, _bsvg in _bnav_defs:
+    _bcls = "bnav-link bnav-act" if _cur_mnav in _bset else "bnav-link"
+    _qp_merged = dict(_base_qp)
+    _qp_merged["bnav"] = _bk
+    _qp_merged["bseq"] = str(_next_bseq)
+    _href_str = "?" + urlencode(_qp_merged, doseq=True)
+    _bnav_links += f"<a href='{_href_str}' target='_self' class='{_bcls}'>{_bsvg}<span>{_blbl}</span></a>"
+
+st.markdown(f"""
+<style>
+.block-container {{ padding-bottom: calc(92px + env(safe-area-inset-bottom)) !important; }}
+.fixed-bottom-nav {{ position: fixed; bottom: 0; left: 0; right: 0; z-index: 999999; background: #ffffff; border-top: 1px solid #e6e2d6; display: flex; justify-content: space-around; align-items: center; padding: 6px 2px calc(6px + env(safe-area-inset-bottom)) 2px; box-shadow: 0 -2px 10px rgba(0,0,0,0.08); }}
+.bnav-link {{ flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none !important; color: #64748b !important; font-size: 10.5px; font-weight: 600; padding: 2px 0; -webkit-tap-highlight-color: transparent; }}
+.bnav-link.bnav-act {{ color: #133c29 !important; font-weight: 800; }}
+.bnav-link.bnav-act svg {{ stroke: #c89d2a; }}
+</style>
+<nav class="fixed-bottom-nav">{_bnav_links}</nav>
+""", unsafe_allow_html=True)
+
 
 if not os.path.exists("latest_races.csv"): st.stop()
 all_df = pd.read_csv("latest_races.csv")
@@ -885,6 +954,16 @@ else:
     smk = {int(r["馬番"]): str(r["My印"]) for _, r in rp.iterrows()}
     smm = {int(r["馬番"]): str(r["Myメモ"]) for _, r in rp.iterrows()}
     rdf = rdf.assign(AI印=tuple(amap.get(int(u), "") for u in rdf["馬番"]))
+
+if page_mode == "競走馬":
+    _ret_lbl = st.session_state.get("_top_before_horse", "🏠 ホーム")
+    if st.button(f"← 上部選択タブ（{_ret_lbl}）へ戻る", key="exit_horse_view"):
+        st.session_state.pop("_bnav_override", None)
+        st.session_state.pop("_top_before_horse", None)
+        st.rerun()
+    st.markdown("### 競走馬データベース")
+    st.info("次回ステップで馬名検索・過去走成績・能力一覧を追加します。")
+
 
     if "出馬表" in page_mode:
         st.markdown("<style>div.st-key-all_h_sort,div.st-key-all_h_sort>div,div.st-key-all_h_sort div[data-testid='stButtonGroup']{width:100% !important;}div.st-key-all_h_sort div[role='radiogroup']{display:grid !important;grid-template-columns:repeat(4,1fr) !important;width:100% !important;background:#0f172a !important;padding:4px !important;border-radius:8px !important;border:1px solid #334155 !important;gap:4px !important;margin-bottom:8px !important;}div.st-key-all_h_sort button{width:100% !important;min-width:0 !important;background:transparent !important;color:#94a3b8 !important;border:1px solid transparent !important;border-radius:6px !important;padding:6px 0 !important;font-size:11px !important;font-weight:bold !important;white-space:nowrap !important;justify-content:center !important;}div.st-key-all_h_sort button[kind='segmented_controlActive'],div.st-key-all_h_sort button[aria-pressed='true'],div.st-key-all_h_sort button[aria-checked='true']{background:#0284c7 !important;border-color:#38bdf8 !important;color:#ffffff !important;box-shadow:0 0 6px rgba(56,189,248,0.4) !important;}div[data-testid='stHorizontalBlock']:has(span.my-mk-anchor){display:flex !important;flex-direction:row !important;flex-wrap:nowrap !important;align-items:stretch !important;gap:6px !important;margin-bottom:7px !important;}div[data-testid='stHorizontalBlock']:has(span.my-mk-anchor)>div:nth-child(1){flex:0 0 42px !important;width:42px !important;min-width:42px !important;max-width:42px !important;}div[data-testid='stHorizontalBlock']:has(span.my-mk-anchor)>div:nth-child(2){flex:1 1 auto !important;min-width:0 !important;}div[data-testid='stHorizontalBlock']:has(span.my-mk-anchor) button{height:100% !important;min-height:46px !important;padding:0 !important;background:#1e293b !important;border:1px solid #334155 !important;border-radius:8px !important;color:#fbbf24 !important;font-size:16px !important;font-weight:bold !important;}summary.ai-det-sum{list-style:none;cursor:pointer;font-size:11px;color:#38bdf8;font-weight:bold;padding:5px 0 1px 0;user-select:none;}summary.ai-det-sum::-webkit-details-marker{display:none;}</style>", unsafe_allow_html=True)
