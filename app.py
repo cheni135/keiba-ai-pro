@@ -22,7 +22,6 @@ st.markdown("""
 .odds-txt { color: #f87171; font-weight: bold; font-size: 16px; text-align: right; }
 .score-pill { background: #2563eb; color: #fff; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: bold; }
 </style>
-<div class="nk-header">🏇 競馬AI Pro（netkeibaスタイル）</div>
 """, unsafe_allow_html=True)
 
 def get_gh():
@@ -147,7 +146,7 @@ st.markdown(f"""
 .bnav-link.bnav-act svg {{ stroke: #b45309 !important; }}
 </style>
 <div class="fixed-top-wrap">
-  <div class="top-brand-bar">競馬AI Pro (netkeibaスタイル)</div>
+  <div class="top-brand-bar">競馬AI Pro</div>
   <nav class="fixed-top-nav">{_bnav_links}</nav>
 </div>
 """, unsafe_allow_html=True)
