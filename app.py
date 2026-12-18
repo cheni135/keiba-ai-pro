@@ -136,14 +136,14 @@ for _bk, _blbl, _bset, _bsvg in _bnav_defs:
 
 st.markdown(f"""
 <style>
-[data-testid="stDecoration"], [data-testid="manage-app-button"], .stAppDeployButton, viewer-badge, #MainMenu, footer {{ display: none !important; visibility: hidden !important; pointer-events: none !important; }}
-.block-container {{ padding-bottom: calc(92px + env(safe-area-inset-bottom)) !important; }}
-.fixed-bottom-nav {{ position: fixed; bottom: 0; left: 0; right: 0; z-index: 2147483647 !important; background: #ffffff; border-top: 1px solid #e6e2d6; display: flex; justify-content: space-around; align-items: center; padding: 6px 2px calc(6px + env(safe-area-inset-bottom)) 2px; box-shadow: 0 -2px 10px rgba(0,0,0,0.08); }}
+[data-testid="stHeader"] {{ background: transparent !important; pointer-events: none !important; }}
+.block-container {{ padding-top: calc(68px + env(safe-area-inset-top)) !important; padding-bottom: 24px !important; }}
+.fixed-top-nav {{ position: fixed; top: 0; left: 0; right: 0; z-index: 999999 !important; background: #ffffff; border-bottom: 1px solid #e6e2d6; display: flex; justify-content: space-around; align-items: center; padding: calc(6px + env(safe-area-inset-top)) 2px 6px 2px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }}
 .bnav-link {{ flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none !important; color: #64748b !important; font-size: 10.5px; font-weight: 600; padding: 2px 0; -webkit-tap-highlight-color: transparent; }}
 .bnav-link.bnav-act {{ color: #133c29 !important; font-weight: 800; }}
 .bnav-link.bnav-act svg {{ stroke: #c89d2a; }}
 </style>
-<nav class="fixed-bottom-nav">{_bnav_links}</nav>
+<nav class="fixed-top-nav">{_bnav_links}</nav>
 """, unsafe_allow_html=True)
 
 
