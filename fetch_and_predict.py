@@ -682,3 +682,120 @@ if not done_df.empty:
     if not snap_df.empty:
         snap_remain = snap_df[~snap_df.apply(lambda r: (r["開催"], r["レース番号"]) in done_keys, axis=1)].copy()
         snap_remain.to_csv(snap_file, index=False, encoding="utf-8-sig")
+def update_graded_race_history():
+    import os
+    import re
+    import urllib.parse
+    import urllib.request
+    import pandas as pd
+
+    try:
+        if not os.path.exists("latest_races.csv"):
+            print("latest_races.csv が見つかりません")
+            return
+        ldf = pd.read_csv("latest_races.csv")
+        if ldf.empty or "レース名" not in ldf.columns:
+            return
+        g_races = []
+        for rn in ldf["レース名"].dropna().unique():
+            s = str(rn)
+            if any(g in s for g in ("(G1)", "(G2)", "(G3)", "（G1）", "（G2）", "（G3）")):
+                clean_n = re.sub(r"^\d+R\s*", "", s)
+                clean_n = re.sub(r"[\(（]G[123][\)）]", "", clean_n).strip()
+                if clean_n and clean_n not in g_races:
+                    g_races.append(clean_n)
+        if not g_races:
+            print("対象重賞なし")
+            return
+
+        gh_file = "graded_history.csv"
+        old_gh = pd.read_csv(gh_file) if os.path.exists(gh_file) else pd.DataFrame()
+        done_races = set(old_gh["対象重賞"].dropna().unique()) if (not old_gh.empty and "対象重賞" in old_gh.columns) else set()
+        target_races = [r for r in g_races if r not in done_races]
+        if not target_races:
+            print("重賞過去データ: すべて取得済み")
+            return
+
+        hdr = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
+        new_rows = []
+        base_db = "".join(["https", "://", "db", ".", "netkeiba", ".", "com"])
+
+        for r_title in target_races[:3]:
+            q_enc = urllib.parse.quote(r_title.encode("euc-jp", errors="ignore"))
+            search_url = f"{base_db}/?pid=race_list&word={q_enc}&list=100"
+            req = urllib.request.Request(search_url, headers=hdr)
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                raw = resp.read()
+            html_s = raw.decode("euc-jp", errors="replace")
+            rids = list(dict.fromkeys(re.findall(r"/race/(\d{12})/", html_s)))[:10]
+
+            for rid in rids:
+                r_url = f"{base_db}/race/{rid}/"
+                r_req = urllib.request.Request(r_url, headers=hdr)
+                with urllib.request.urlopen(r_req, timeout=15) as r_resp:
+                    r_html = r_resp.read().decode("euc-jp", errors="replace")
+
+                yr_m = re.search(r"(\d{4})年\d+月\d+日", r_html)
+                yr_val = int(yr_m.group(1)) if yr_m else int(rid[:4])
+                san_m = re.search(r"3連単.*?<td[^>]*>([\d,]+)</td>", r_html, re.S)
+                san_pay = int(san_m.group(1).replace(",", "")) if san_m else 0
+
+                tbl_m = re.search(r"<table[^>]*class=\"race_table_01[^\"]*\"[^>]*>(.*?)</table>", r_html, re.S)
+                if not tbl_m:
+                    continue
+                trs = re.findall(r"<tr[^>]*>(.*?)</tr>", tbl_m.group(1), re.S)
+                for tr in trs[1:]:
+                    tds = [re.sub(r"<[^>]+>", " ", td).strip() for td in re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", tr, re.S)]
+                    tds = [re.sub(r"\s+", " ", x) for x in tds]
+                    if len(tds) < 13:
+                        continue
+                    try:
+                        jyuni = int(re.sub(r"\D", "", tds[0]))
+                    except Exception:
+                        continue
+                    waku = int(re.sub(r"\D", "", tds[1])) if re.sub(r"\D", "", tds[1]) else 0
+                    umaban = int(re.sub(r"\D", "", tds[2])) if re.sub(r"\D", "", tds[2]) else 0
+                    bamei = tds[3]
+                    seirei = tds[4]
+                    age_m = re.search(r"(\d+)", seirei)
+                    age_v = int(age_m.group(1)) if age_m else 0
+                    kinryo = float(tds[5]) if re.match(r"^\d+(\.\d+)?$", tds[5]) else 0.0
+                    kishu = tds[6]
+                    ninki = int(re.sub(r"\D", "", tds[10])) if (len(tds) > 10 and re.sub(r"\D", "", tds[10])) else 99
+                    odds_v = float(tds[9]) if (len(tds) > 9 and re.match(r"^\d+(\.\d+)?$", tds[9])) else 0.0
+                    tsuka = tds[11] if len(tds) > 11 else ""
+                    agari = float(tds[12]) if (len(tds) > 12 and re.match(r"^\d+(\.\d+)?$", tds[12])) else 0.0
+                    shozoku = "栗東" if "栗東" in tr else ("美浦" if "美浦" in tr else "地方")
+
+                    new_rows.append({
+                        "対象重賞": r_title,
+                        "開催年": yr_val,
+                        "race_id": rid,
+                        "着順": jyuni,
+                        "枠番": waku,
+                        "馬番": umaban,
+                        "馬名": bamei,
+                        "性齢": seirei,
+                        "年齢": age_v,
+                        "斤量": kinryo,
+                        "騎手": kishu,
+                        "所属": shozoku,
+                        "単勝オッズ": odds_v,
+                        "人気": ninki,
+                        "通過順": tsuka,
+                        "上がり3F": agari,
+                        "3連単配当": san_pay,
+                    })
+
+        if new_rows:
+            new_df = pd.DataFrame(new_rows)
+            comb_gh = pd.concat([old_gh, new_df], ignore_index=True) if not old_gh.empty else new_df
+            comb_gh = comb_gh.drop_duplicates(subset=["対象重賞", "開催年", "馬番"], keep="last")
+            comb_gh.to_csv(gh_file, index=False)
+            print(f"重賞過去データ更新完了: {len(new_rows)}件追加")
+        else:
+            print("重賞過去データ: 該当0件")
+    except Exception as e:
+        print(f"重賞過去データ取得スキップ: {e}")
+
+update_graded_race_history()
