@@ -691,27 +691,26 @@ def update_graded_race_history():
 
     try:
         if not os.path.exists("latest_races.csv"):
-            print("latest_races.csv が見つかりません")
             return
         ldf = pd.read_csv("latest_races.csv")
         if ldf.empty or "レース名" not in ldf.columns:
             return
         g_races = []
-        for rn in ldf["レース名"].dropna().unique():
-            s = str(rn)
+        for _, row in ldf.iterrows():
+            s = str(row.get("レース名", ""))
             if any(g in s for g in ("(G1)", "(G2)", "(G3)", "（G1）", "（G2）", "（G3）")):
                 clean_n = re.sub(r"^\d+R\s*", "", s)
                 clean_n = re.sub(r"[\(（]G[123][\)）]", "", clean_n).strip()
-                if clean_n and clean_n not in g_races:
-                    g_races.append(clean_n)
+                rid_cur = str(row.get("race_id", "")).strip()
+                if clean_n and all(x[0] != clean_n for x in g_races):
+                    g_races.append((clean_n, rid_cur))
         if not g_races:
-            print("対象重賞なし")
             return
 
         gh_file = "graded_history.csv"
         old_gh = pd.read_csv(gh_file) if os.path.exists(gh_file) else pd.DataFrame()
         done_races = set(old_gh["対象重賞"].dropna().unique()) if (not old_gh.empty and "対象重賞" in old_gh.columns) else set()
-        target_races = [r for r in g_races if r not in done_races]
+        target_races = [(r, rid) for r, rid in g_races if r not in done_races]
         if not target_races:
             print("重賞過去データ: すべて取得済み")
             return
@@ -719,21 +718,40 @@ def update_graded_race_history():
         hdr = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
         new_rows = []
         base_db = "".join(["https", "://", "db", ".", "netkeiba", ".", "com"])
+        base_race = "".join(["https", "://", "race", ".", "netkeiba", ".", "com"])
 
-        for r_title in target_races[:3]:
-            q_enc = urllib.parse.quote(r_title.encode("euc-jp", errors="ignore"))
-            search_url = f"{base_db}/?pid=race_list&word={q_enc}&list=100"
-            req = urllib.request.Request(search_url, headers=hdr)
-            with urllib.request.urlopen(req, timeout=15) as resp:
-                raw = resp.read()
-            html_s = raw.decode("euc-jp", errors="replace")
-            rids = list(dict.fromkeys(re.findall(r"/race/(\d{12})/", html_s)))[:10]
+        for r_title, cur_rid in target_races[:3]:
+            rids = []
+            # 1) https://netkeiba.com のデータ分析ページから過去10年の race_id を抽出
+            if len(cur_rid) >= 12 and cur_rid[:12].isdigit():
+                d_url = f"{base_race}/race/data_list.html?race_id={cur_rid[:12]}"
+                try:
+                    d_req = urllib.request.Request(d_url, headers=hdr)
+                    with urllib.request.urlopen(d_req, timeout=15) as d_resp:
+                        d_html = d_resp.read().decode("euc-jp", errors="replace")
+                    rids = list(dict.fromkeys(re.findall(r"race_id=(\d{12})", d_html)))
+                    rids = [x for x in rids if x != cur_rid[:12]][:10]
+                except Exception:
+                    rids = []
+
+            # 2) 予備: 同開催場・同レース番号の過去10年候補を探索
+            if not rids and len(cur_rid) >= 12 and cur_rid[:12].isdigit():
+                suffix = cur_rid[4:12]
+                cur_y = int(cur_rid[:4])
+                for y in range(cur_y - 1, cur_y - 11, -1):
+                    rids.append(f"{y}{suffix}")
 
             for rid in rids:
                 r_url = f"{base_db}/race/{rid}/"
-                r_req = urllib.request.Request(r_url, headers=hdr)
-                with urllib.request.urlopen(r_req, timeout=15) as r_resp:
-                    r_html = r_resp.read().decode("euc-jp", errors="replace")
+                try:
+                    r_req = urllib.request.Request(r_url, headers=hdr)
+                    with urllib.request.urlopen(r_req, timeout=15) as r_resp:
+                        r_html = r_resp.read().decode("euc-jp", errors="replace")
+                except Exception:
+                    continue
+
+                if r_title[:4] not in r_html:
+                    continue
 
                 yr_m = re.search(r"(\d{4})年\d+月\d+日", r_html)
                 yr_val = int(yr_m.group(1)) if yr_m else int(rid[:4])
@@ -793,8 +811,6 @@ def update_graded_race_history():
             comb_gh = comb_gh.drop_duplicates(subset=["対象重賞", "開催年", "馬番"], keep="last")
             comb_gh.to_csv(gh_file, index=False)
             print(f"重賞過去データ更新完了: {len(new_rows)}件追加")
-        else:
-            print("重賞過去データ: 該当0件")
     except Exception as e:
         print(f"重賞過去データ取得スキップ: {e}")
 
